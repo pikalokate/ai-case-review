@@ -165,7 +165,7 @@
 
 /* Fixed column layouts (px on the 4px grid). */
 @utility grid-queue {
-  grid-template-columns: 80px 160px 144px 152px 184px 120px 128px 1fr;
+  grid-template-columns: 24px 72px 160px 144px 152px 176px 120px 128px 1fr;
 }
 @utility grid-case {
   grid-template-columns: minmax(0, 1fr) 320px;

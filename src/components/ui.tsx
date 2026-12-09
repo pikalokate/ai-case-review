@@ -1,4 +1,4 @@
-import { useState, type ButtonHTMLAttributes } from 'react'
+import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import { ME, riskLevel, statusLabel, TEAM, type Status } from '../data/cases'
 
@@ -146,6 +146,26 @@ export function AssigneePicker({ who, onChange, disabled }: { who?: string; onCh
           </span>
         </>
       )}
+    </span>
+  )
+}
+
+// Small dark label on hover, with a little arrow pointing at the thing it explains.
+// For icons and dots that have no text of their own.
+export function Tooltip({ label, children, side = 'top' }: { label: string; children: ReactNode; side?: 'top' | 'right' }) {
+  return (
+    <span className="group relative inline-flex">
+      {children}
+      <span
+        role="tooltip"
+        className={cx(
+          'pointer-events-none invisible absolute z-30 rounded-4 bg-ink px-2 py-1 text-12 whitespace-nowrap text-white opacity-0 shadow-md transition-opacity group-hover:visible group-hover:opacity-100',
+          side === 'right' ? 'top-1/2 left-full ml-1 -translate-y-1/2' : 'bottom-full left-1/2 mb-2 -translate-x-1/2',
+        )}
+      >
+        <span className={cx('absolute size-2 rotate-45 bg-ink', side === 'right' ? 'top-1/2 -left-1 -translate-y-1/2' : '-bottom-1 left-1/2 -translate-x-1/2')} />
+        <span className="relative">{label}</span>
+      </span>
     </span>
   )
 }

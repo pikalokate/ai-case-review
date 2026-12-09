@@ -2,7 +2,7 @@ import { ArrowDownWideNarrow, Check, ChevronDown, CircleCheck, CircleDashed, Clo
 import { useMemo, useState, type ReactNode } from 'react'
 import { byPriority, eur, fmtMin, isOpen, isUrgent, ME, riskLevel, statusLabel, TEAM, timeIsShort, timeLeft, type Case } from '../data/cases'
 import { go, useStore, type Route } from '../lib/store'
-import { AssigneePicker, Avatar, cx, initialsOf, RiskBadge, StatusLabel } from '../components/ui'
+import { AssigneePicker, Avatar, cx, initialsOf, RiskBadge, StatusLabel, Tooltip } from '../components/ui'
 
 const views: Record<string, { title: string; icon: ReactNode; filter: (c: Case) => boolean; empty: string }> = {
   open: { title: 'Open', icon: <CircleDashed className="size-4 text-ink-2" />, filter: (c) => isOpen(c.status), empty: 'No open cases. New cases from the AI will show up here.' },
@@ -46,8 +46,6 @@ export function Queue({ route }: { route: Route }) {
       groups.every((g) => !picked[g.key].length || picked[g.key].includes(g.value(c))) &&
       (!q || `${c.id} ${c.user.name} ${c.reason}`.toLowerCase().includes(q.toLowerCase())),
   )
-  const urgent = rows.filter(isUrgent)
-  const normal = rows.filter((c) => !isUrgent(c))
   const active = groups.flatMap((g) => picked[g.key].map((v) => ({ g, v })))
   const filtered = active.length > 0 || q
 
@@ -98,13 +96,14 @@ export function Queue({ route }: { route: Route }) {
       )}
 
       <div className="mt-4 grid h-10 grid-queue items-center rounded-8 bg-panel px-4 text-12 text-muted">
+        <span />
         <span>Case</span>
         <span>Customer</span>
         <span>Status</span>
         <span>Risk score</span>
         <span>Reason</span>
         <span className="pr-6 text-right">At risk</span>
-        <span className="pl-4" title="Turns red when less than 4 h are left">Time left</span>
+        <span className="pl-4" title="Turns red when less than 2 h are left">Time left</span>
         <span>Assigned to</span>
       </div>
 
@@ -112,13 +111,6 @@ export function Queue({ route }: { route: Route }) {
         <Loading />
       ) : rows.length === 0 ? (
         <Empty text={filtered ? 'No cases match these filters.' : view.empty} caughtUp={!filtered && viewKey === 'open'} />
-      ) : viewKey === 'open' ? (
-        <>
-          {urgent.length > 0 && <Group label="Urgent" count={urgent.length} tone="urgent" />}
-          {urgent.map((c) => <Row key={c.id} c={c} onOpen={open} />)}
-          {normal.length > 0 && <Group label="Normal" count={normal.length} />}
-          {normal.map((c) => <Row key={c.id} c={c} onOpen={open} />)}
-        </>
       ) : (
         rows.map((c) => <Row key={c.id} c={c} onOpen={open} />)
       )}
@@ -126,14 +118,16 @@ export function Queue({ route }: { route: Route }) {
   )
 }
 
-function Group({ label, count, tone }: { label: string; count: number; tone?: 'urgent' }) {
+// Priority as a red dot at the start of urgent cases only (no group rows, nothing for normal).
+function PriorityDot({ c }: { c: Case }) {
+  if (!isUrgent(c)) return <span />
   return (
-    // Group label: plain white row with a line under it.
-    <div className="flex h-10 items-center gap-2 border-b border-line px-4 text-12">
-      <span className={cx('size-2 rounded-full', tone === 'urgent' ? 'bg-risk-high' : 'border border-faint')} />
-      <span className="font-medium">{label}</span>
-      <span className="tnum text-muted">{count}</span>
-    </div>
+    <Tooltip label="Urgent" side="right">
+      {/* 16px hover area around the 8px dot, so the tooltip is easy to reach but sits close */}
+      <span aria-label="Urgent" className="flex size-4 items-center justify-center">
+        <span className="size-2 rounded-full bg-risk-high" />
+      </span>
+    </Tooltip>
   )
 }
 
@@ -143,7 +137,7 @@ function TimeLeft({ c }: { c: Case }) {
   const tone = timeIsShort(left) ? 'text-risk-high' : 'text-muted'
   return (
     <span className={cx('tnum inline-flex items-center gap-1', tone)}>
-      {/* clock is always light grey; only the number turns red under 4 hours */}
+      {/* clock is always light grey; only the number turns red under 2 hours */}
       <Clock3 strokeWidth={2.5} className="size-3 shrink-0 text-faint" />
       {left < 0 ? `${fmtMin(left)} over` : fmtMin(left)}
     </span>
@@ -154,6 +148,7 @@ function Row({ c, onOpen }: { c: Case; onOpen: (c: Case) => void }) {
   const { assign } = useStore()
   return (
     <div role="button" tabIndex={0} onClick={() => onOpen(c)} onKeyDown={(e) => e.key === 'Enter' && onOpen(c)} className="grid h-12 w-full cursor-pointer grid-queue items-center border-b border-line px-4 text-left text-14 transition-colors hover:bg-subtle">
+      <PriorityDot c={c} />
       <span className="tnum text-muted">{c.id}</span>
       <span className="truncate">{c.user.name}</span>
       <span className="flex items-center"><StatusLabel status={c.status} /></span>

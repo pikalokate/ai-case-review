@@ -11,7 +11,7 @@ export function Logo() {
     <div className="flex items-center gap-2">
       <span className="flex size-6 items-center justify-center rounded-8 bg-ink">
         <svg viewBox="0 0 32 32" className="size-6 text-white">
-          <path d="M20.6 11.6a6 6 0 1 0 0 8.8" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M22.4 14.87A6.5 6.5 0 1 1 19.25 10.37" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
         </svg>
       </span>
       <span className="text-14 font-medium">Case Review</span>

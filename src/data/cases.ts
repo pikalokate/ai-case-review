@@ -598,8 +598,9 @@ export const statusLabel: Record<Status, string> = {
 // Open = needs a reviewer now. "Customer replied" is back from Waiting for data.
 export const isOpen = (s: Status) => s === 'pending' || s === 'in_review' || s === 'replied'
 
-// Urgent = high risk (80% and above), or 30 minutes or less left to decide.
-export const isUrgent = (c: Case) => isOpen(c.status) && (c.risk >= 80 || timeLeft(c) <= 30)
+// Urgent = high risk (80% and above), or less than 2 hours left to decide (same rule as the red time),
+// so reviewers still have time to spot the case and act on it.
+export const isUrgent = (c: Case) => isOpen(c.status) && (c.risk >= 80 || timeIsShort(timeLeft(c)))
 
 // Queue order: urgent first, then risk, then time left.
 export const byPriority = (a: Case, b: Case) => {
@@ -610,8 +611,8 @@ export const byPriority = (a: Case, b: Case) => {
 
 export const timeLeft = (c: Case) => c.slaMin - c.createdMinAgo
 
-// Time left turns red under 4 hours, so reviewers see early which cases are running out of time.
-export const TIME_RED_MIN = 240
+// Time left turns red under 2 hours, so reviewers see early which cases are running out of time.
+export const TIME_RED_MIN = 120
 export const timeIsShort = (left: number) => left < TIME_RED_MIN
 
 export const fmtMin = (m: number) => {

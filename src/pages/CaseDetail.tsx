@@ -119,7 +119,7 @@ function Stats({ c }: { c: Case }) {
     ['AI confidence', <span className={cx('capitalize', c.confidence === 'low' && 'text-risk-mid')}>{c.confidence}</span>],
     ['At risk', eur(c.amountAtRisk)],
     isOpen(c.status)
-      ? ['Time left', <span className="inline-flex items-center gap-1"><Clock3 className={cx('size-5', timeIsShort(left) ? 'text-risk-high' : 'text-risk-low')} aria-label={timeIsShort(left) ? 'Less than 4 h left' : undefined} />{fmtMin(left)}</span>, `of ${fmtMin(c.slaMin)}`]
+      ? ['Time left', <span className="inline-flex items-center gap-1"><Clock3 className={cx('size-5', timeIsShort(left) ? 'text-risk-high' : 'text-risk-low')} aria-label={timeIsShort(left) ? 'Less than 2 h left' : undefined} />{fmtMin(left)}</span>, `of ${fmtMin(c.slaMin)}`]
       : ['Decided', c.history[c.history.length - 1]?.time ?? '—'],
   ]
   return (
