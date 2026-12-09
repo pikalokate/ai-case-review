@@ -59,6 +59,23 @@ const notes: Note[] = [
     ),
     idea: <p>A filter pattern I designed before for a payments product: one button, sections with checkboxes, tags under the toolbar.</p>,
   },
+  {
+    title: 'Correcting the AI with comments',
+    media: { type: 'video', file: 'correct-ai.mp4', alt: 'A reviewer comments on the "3 different IP addresses" signal; the AI re-checks, crosses out the old text and the risk score moves from 91 to 87.' },
+    what: (
+      <>
+        <p>The reviewer can comment on any line of the AI summary or on any signal, the way you comment on a document. They write what is wrong and press Send. The AI checks the case again and updates its explanation: the old text is crossed out, the new text appears next to it, and the risk score moves to the new value with one line on why it changed.</p>
+        <p>The reviewer still makes the decision. The AI only updates its suggestion. The reviewer also chooses where the correction goes: only this case, or also to the AI team as a lesson. Every correction is saved in the Case log.</p>
+      </>
+    ),
+    why: (
+      <>
+        <p>AI can be wrong. It can give a wrong explanation or a wrong suggestion. A reviewer often knows something the AI doesn't, for example that one of the "new" IP addresses is the customer's usual one. Without a place to say that, the reviewer either follows the AI or ignores it, and the AI never learns.</p>
+        <p>Commenting right where the AI is wrong makes feedback fast and specific, and it keeps the person in charge of the decision. Corrections sent to the AI team are checked by people first, so one comment never changes the AI for everyone at once.</p>
+      </>
+    ),
+    idea: <p>How I work with AI every day. I build with Claude Code, and when it creates a document for me, I can leave a comment right inside it, press send, and Claude updates the document straight away. I wanted the same feeling here: correct the AI where it's wrong and see the result immediately.</p>,
+  },
 ]
 
 export function Notes() {

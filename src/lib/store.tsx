@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type Context, type ReactNode } from 'react'
-import { cases as initial, isOpen, ME, type Case, type HistoryItem, type Status } from '../data/cases'
+import { cases as initial, isOpen, ME, type Case, type Correction, type HistoryItem, type Status } from '../data/cases'
 
 // Hash routes keep every screen and state reachable by URL (works on GitHub Pages
 // and makes each state easy to capture). Examples: #/queue?view=open, #/case/C003?panel=reject
@@ -36,6 +36,7 @@ type Store = {
   decide: (id: string, d: Decision) => void
   restore: (snapshot: Case) => void
   claim: (id: string) => void
+  correct: (id: string, target: string, text: string, scope: 'case' | 'lesson') => void
   assign: (id: string, who: string | null) => void
   release: (id: string) => void
   toast: Toast | null
@@ -84,6 +85,48 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     )
   }, [])
 
+  // "Correct the AI": apply the prepared answer for this target (or a generic one),
+  // recount the score from the signals and log who changed what.
+  const correct = useCallback((id: string, target: string, text: string, scope: 'case' | 'lesson') => {
+    setList((all) =>
+      all.map((c) => {
+        if (c.id !== id) return c
+        // A prepared answer is used once; a second comment on the same line gets the generic reply.
+        const fix = c.fixes?.find((f) => f.target === target && !c.corrections?.some((x) => x.target === target && x.newSignal))
+        const signals = fix?.signal ? c.signals.map((x) => (x.id === fix.signal!.id ? fix.signal! : x)) : c.signals
+        const risk = Math.max(0, Math.min(100, signals.reduce((n, x) => n + x.points, 0)))
+        const label = target.startsWith('summary') ? 'a line of the AI summary' : `"${c.signals.find((x) => x.id === target)?.title ?? 'a signal'}"`
+        const correction: Correction = {
+          id: (c.corrections?.length ?? 0) + 1,
+          target,
+          text,
+          scope,
+          reply: fix?.reply ?? GENERIC_REPLY,
+          why: fix?.why ?? '',
+          oldRisk: c.risk,
+          newRisk: risk,
+          oldSignal: fix?.signal ? c.signals.find((x) => x.id === fix.signal!.id) : undefined,
+          newSignal: fix?.signal,
+          summary: fix?.summary,
+          before: c,
+        }
+        const where = scope === 'lesson' ? 'Sent to the AI team as a lesson.' : 'Only this case.'
+        const score = risk !== c.risk ? ` Risk ${c.risk} → ${risk}.` : ''
+        // The suggestion can change, but the decision always stays with the reviewer.
+        const softer = c.suggested === 'reject' && risk < 85
+        return {
+          ...c,
+          signals,
+          risk,
+          suggested: softer ? 'escalate' : c.suggested,
+          suggestedWhy: softer ? 'Some signals are now explained by your corrections. A specialist should check the rest.' : c.suggestedWhy,
+          corrections: [...(c.corrections ?? []), correction],
+          history: [...c.history, { time: 'Just now', who: ME.name, text: `Corrected ${label}: “${text}”${score} ${where}` }],
+        }
+      }),
+    )
+  }, [])
+
   const release = useCallback((id: string) => {
     setList((all) =>
       all.map((c) =>
@@ -102,7 +145,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const hideToast = useCallback(() => setToast(null), [])
   const notice = useCallback((text: string) => setToast({ id: Date.now(), text }), [])
 
-  return <Ctx.Provider value={{ cases: list, decide, restore, claim, assign, release, toast, showToast, hideToast, notice }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ cases: list, decide, restore, claim, correct, assign, release, toast, showToast, hideToast, notice }}>{children}</Ctx.Provider>
 }
 
 export const useStore = () => {
@@ -112,3 +155,5 @@ export const useStore = () => {
 }
 
 export const NOT_IN_PROTOTYPE = 'Not part of this prototype'
+
+export const GENERIC_REPLY = "Thanks, noted for this case. The score didn't change, because this comment doesn't change any signal the score is based on."

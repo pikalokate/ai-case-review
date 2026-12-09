@@ -39,6 +39,32 @@ export type ActivityItem = {
 
 export type HistoryItem = { time: string; who: string; text: string }
 
+// "Correct the AI": a prepared AI answer for a comment on one signal or one summary line.
+// target = a signal id ("s3") or a summary line ("summary:1"). No real AI in the prototype.
+export type Fix = {
+  target: string
+  example: string
+  reply: string
+  why: string
+  signal?: Signal
+  summary?: { from: string; to: string }
+}
+
+export type Correction = {
+  id: number
+  target: string
+  text: string
+  scope: 'case' | 'lesson'
+  reply: string
+  why: string
+  oldRisk: number
+  newRisk: number
+  oldSignal?: Signal
+  newSignal?: Signal
+  summary?: { from: string; to: string }
+  before: Case
+}
+
 export type Case = {
   id: string
   user: { name: string; initials: string; id: string; country: string; city: string; accountAge: string; opened: string; email: string; phone: string; kyc: string; plan: string; usualSpend: string }
@@ -61,6 +87,8 @@ export type Case = {
   activity: ActivityItem[]
   cluster?: { id: string; name: string; accounts: number; confirmed: number; firstSeen: string; shared: string[]; notShared: string[] }
   history: HistoryItem[]
+  fixes?: Fix[]
+  corrections?: Correction[]
 }
 
 export const ME = { name: 'Nina Ross', initials: 'NR', team: 'Team lead' }
@@ -122,6 +150,31 @@ export const cases: Case[] = [
       shared: ['Account younger than 90 days', 'Burst of 4+ high-value payments in 24 h', 'Gift cards or crypto in the first payments', 'Login from a hosting IP', 'New payee added minutes before a transfer', 'Desktop browser after mobile-only use'],
       notShared: ['Shared device with other cluster accounts', 'Email from a throwaway domain'],
     },
+    fixes: [
+      {
+        target: 's3',
+        example: "Berlin is the customer's usual IP. They have used it for months, for example for groceries.",
+        reply: 'Updated. Berlin (203.0.113.24) is the usual IP, so it no longer adds risk. 2 new IPs remain: Amsterdam (hosting) and Bucharest.',
+        why: "Berlin IP is the customer's usual one",
+        signal: { id: 's3', title: '2 new IP addresses', detail: 'Amsterdam (hosting), Bucharest', meaning: "Berlin is the customer's usual IP, so it doesn't add risk.", points: 14, direction: 'risk' },
+        summary: { from: 'from 3 different IP addresses', to: 'from 2 new IP addresses' },
+      },
+      {
+        target: 's2',
+        example: 'The €2,400 at Voltix Electronics is a work laptop. The customer sent the receipt in chat.',
+        reply: 'Updated. One payment is explained by a receipt, so 4 unexplained high-value payments remain (€12,000).',
+        why: 'One payment is explained by a receipt',
+        signal: { id: 's2', title: '4 unexplained high-value payments in 24 h', detail: '€12,000 in total', meaning: 'One €2,400 payment is a work laptop with a receipt.', points: 26, direction: 'risk' },
+      },
+      {
+        target: 'summary:1',
+        example: 'It only partly matches #F23: accounts in that cluster start with gift cards, this one started with electronics.',
+        reply: 'Updated. The match is partial (6 of 8 traits, and the first payments differ), so the cluster signal counts a little less.',
+        why: 'The cluster match is only partial',
+        signal: { id: 's1', title: 'Partly matches fraud cluster #F23', detail: '6 of 8 cluster traits match', meaning: 'The first payments differ from the cluster, so the match counts a little less.', points: 34, direction: 'risk' },
+        summary: { from: 'The pattern matches fraud cluster #F23, where most accounts were confirmed as fraud.', to: 'The pattern partly matches fraud cluster #F23 (6 of 8 traits); its first payments were electronics, not gift cards.' },
+      },
+    ],
     history: [
       { time: 'Today 10:08', who: 'AI model v4.2', text: 'Flagged the case. Risk 91, priority Urgent.' },
       { time: 'Today 10:08', who: 'System', text: 'Paused the pending €4,200 payment until review.' },
