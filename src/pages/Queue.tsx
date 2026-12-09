@@ -1,0 +1,251 @@
+import { ArrowDownWideNarrow, Check, ChevronDown, CircleCheck, CircleDashed, Hourglass, Layers, ListFilter, Plus, Search, X } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
+import { byPriority, eur, fmtMin, isOpen, isUrgent, ME, riskLevel, statusLabel, TEAM, timeLeft, type Case } from '../data/cases'
+import { go, useStore, type Route } from '../lib/store'
+import { AssigneePicker, Avatar, cx, initialsOf, RiskBadge, StatusLabel } from '../components/ui'
+
+const views: Record<string, { title: string; icon: ReactNode; filter: (c: Case) => boolean; empty: string }> = {
+  open: { title: 'Open', icon: <CircleDashed className="size-4 text-ink-2" />, filter: (c) => isOpen(c.status), empty: 'No open cases. New cases from the AI will show up here.' },
+  waiting: { title: 'Waiting', icon: <Hourglass className="size-4 text-ink-2" />, filter: (c) => c.status === 'waiting' || c.status === 'escalated', empty: 'Nothing is waiting for the customer or a specialist.' },
+  closed: { title: 'Closed', icon: <CircleCheck className="size-4 text-ink-2" />, filter: (c) => c.status === 'approved' || c.status === 'rejected', empty: 'No closed cases yet.' },
+  all: { title: 'All', icon: <Layers className="size-4 text-ink-2" />, filter: () => true, empty: 'No cases yet.' },
+}
+
+const levels = ['High', 'Medium', 'Low'] as const
+
+const statusOf = (c: Case) => statusLabel[c.status]
+const statusOrder = ['Pending', 'In review', 'Customer replied', 'Waiting for data', 'Escalated', 'Approved', 'Fraud confirmed']
+
+export function Queue({ route }: { route: Route }) {
+  const { cases } = useStore()
+  const viewKey = route.query.get('view') ?? 'open'
+  const view = views[viewKey] ?? views.open
+  const forced = route.query.get('state') // empty | loading, for capturing states
+
+  const [q, setQ] = useState('')
+  // ?mine=1 = the "Assigned to me" page: the same table, already limited to my cases.
+  const mine = route.query.get('mine') === '1'
+  const [picked, setPicked] = useState<Picked>(noFilters)
+
+  // In "All", open work comes first, then waiting, escalated and closed.
+  const rank: Record<Case['status'], number> = { pending: 0, in_review: 0, replied: 0, waiting: 1, escalated: 2, approved: 3, rejected: 3 }
+  const inView = useMemo(() => cases.filter((c) => view.filter(c) && (!mine || c.assignee === ME.name)).sort((a, b) => rank[a.status] - rank[b.status] || byPriority(a, b)), [cases, view, mine])
+  const groups: FilterGroup[] = useMemo(
+    () => [
+      { key: 'status', label: 'Status', options: statusOrder.filter((st) => inView.some((c) => statusOf(c) === st)), value: statusOf },
+      { key: 'priority', label: 'Priority', options: ['Urgent', 'Normal'], value: (c) => (isUrgent(c) ? 'Urgent' : 'Normal') },
+      { key: 'risk', label: 'Risk level', options: [...levels], value: (c) => riskLevel(c.risk) },
+      { key: 'reason', label: 'Reason', options: [...new Set(inView.map((c) => c.reason))].sort(), value: (c) => c.reason },
+      ...(mine ? [] : [{ key: 'assignee', label: 'Assigned to', options: ['Unassigned', ...TEAM], value: (c: Case) => c.assignee ?? 'Unassigned' } as FilterGroup]),
+      { key: 'confidence', label: 'AI confidence', options: ['High', 'Medium', 'Low'], value: (c) => c.confidence[0].toUpperCase() + c.confidence.slice(1) },
+    ],
+    [inView, mine],
+  )
+  const rows = forced === 'empty' ? [] : inView.filter(
+    (c) =>
+      groups.every((g) => !picked[g.key].length || picked[g.key].includes(g.value(c))) &&
+      (!q || `${c.id} ${c.user.name} ${c.reason}`.toLowerCase().includes(q.toLowerCase())),
+  )
+  const urgent = rows.filter(isUrgent)
+  const normal = rows.filter((c) => !isUrgent(c))
+  const active = groups.flatMap((g) => picked[g.key].map((v) => ({ g, v })))
+  const filtered = active.length > 0 || q
+
+  const open = (c: Case) => {
+    go(`/case/${c.id}`)
+  }
+
+  return (
+    <div className="px-8 pt-7 pb-16">
+      <div className="flex items-end justify-between">
+        <h1 className="text-24 font-medium">{mine ? 'Assigned to me' : 'Cases'}</h1>
+        <span className="flex items-center gap-2 text-12 text-muted" title="Urgent first, then risk score, then time left to the target">
+          <ArrowDownWideNarrow className="size-4" />
+          Sorted by priority
+        </span>
+      </div>
+
+      {/* Status cards: one table, filtered by status. */}
+      <div className="mt-5 grid grid-cols-4 gap-3">
+        {Object.entries(views).map(([k, v]) => (
+          <button key={k} onClick={() => go(`/queue?view=${k}${mine ? '&mine=1' : ''}`)} className={cx('flex h-12 items-center gap-3 rounded-8 border px-2 text-left transition-colors', k === viewKey ? 'border-ink' : 'border-line-strong hover:border-faint')}>
+            <span className="flex size-8 items-center justify-center rounded-4 bg-panel">{v.icon}</span>
+            <span className="text-14 text-ink-2">{v.title}</span>
+            <span className="tnum text-14 font-medium">{cases.filter((c) => v.filter(c) && (!mine || c.assignee === ME.name)).length}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-4 grid grid-cols-4 gap-3">
+        <FiltersMenu groups={groups} picked={picked} onChange={setPicked} />
+        <label className="col-span-3 flex h-9 items-center gap-2 rounded-8 border border-line-strong bg-white px-3 focus-within:border-ink">
+          <Search className="size-4 text-muted" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search case or customer" className="w-full bg-transparent text-13 outline-none placeholder:text-faint" />
+          {q && <X className="size-4 cursor-pointer text-muted" onClick={() => setQ('')} />}
+        </label>
+      </div>
+
+      {active.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {active.map(({ g, v }) => (
+            <span key={g.key + v} className="flex h-7 items-center gap-1 rounded-8 bg-panel pr-1 pl-3 text-12">
+              <span className="text-muted">{g.label}:</span> {v}
+              <button onClick={() => setPicked({ ...picked, [g.key]: picked[g.key].filter((x) => x !== v) })} className="flex size-5 items-center justify-center rounded-4 text-muted hover:bg-hover hover:text-ink" aria-label={`Remove ${v}`}><X className="size-3" /></button>
+            </span>
+          ))}
+          {active.length > 1 && <button onClick={() => setPicked(noFilters)} className="ml-1 text-12 text-muted hover:text-ink">Clear all</button>}
+        </div>
+      )}
+
+      <div className="mt-4 grid h-10 grid-queue items-center rounded-8 bg-panel px-4 text-12 text-muted">
+        <span>Case</span>
+        <span>Customer</span>
+        <span>Status</span>
+        <span>Risk score</span>
+        <span>Reason</span>
+        <span className="pr-6 text-right">At risk</span>
+        <span>Time left</span>
+        <span>Assigned to</span>
+      </div>
+
+      {forced === 'loading' ? (
+        <Loading />
+      ) : rows.length === 0 ? (
+        <Empty text={filtered ? 'No cases match these filters.' : view.empty} caughtUp={!filtered && viewKey === 'open'} />
+      ) : viewKey === 'open' ? (
+        <>
+          {urgent.length > 0 && <Group label="Urgent" count={urgent.length} tone="urgent" />}
+          {urgent.map((c) => <Row key={c.id} c={c} onOpen={open} />)}
+          {normal.length > 0 && <Group label="Normal" count={normal.length} />}
+          {normal.map((c) => <Row key={c.id} c={c} onOpen={open} />)}
+        </>
+      ) : (
+        rows.map((c) => <Row key={c.id} c={c} onOpen={open} />)
+      )}
+    </div>
+  )
+}
+
+function Group({ label, count, tone }: { label: string; count: number; tone?: 'urgent' }) {
+  return (
+    // Group label: plain white row with a line under it.
+    <div className="flex h-10 items-center gap-2 border-b border-line px-4 text-12">
+      <span className={cx('size-2 rounded-full', tone === 'urgent' ? 'bg-risk-high' : 'border border-faint')} />
+      <span className="font-medium">{label}</span>
+      <span className="tnum text-muted">{count}</span>
+    </div>
+  )
+}
+
+function TimeLeft({ c }: { c: Case }) {
+  if (!isOpen(c.status)) return <span className="text-muted">—</span>
+  const left = timeLeft(c)
+  // Red only at 30 minutes or less, which is also when a case becomes urgent.
+  const tone = left <= 30 ? 'text-risk-high' : left / c.slaMin < 0.5 ? 'text-risk-mid' : 'text-ink-2'
+  return <span className={cx('tnum', tone)}>{left < 0 ? `${fmtMin(left)} over` : fmtMin(left)}</span>
+}
+
+function Row({ c, onOpen }: { c: Case; onOpen: (c: Case) => void }) {
+  const { assign } = useStore()
+  return (
+    <div role="button" tabIndex={0} onClick={() => onOpen(c)} onKeyDown={(e) => e.key === 'Enter' && onOpen(c)} className="grid h-12 w-full cursor-pointer grid-queue items-center border-b border-line px-4 text-left text-14 transition-colors hover:bg-subtle">
+      <span className="tnum text-muted">{c.id}</span>
+      <span className="truncate">{c.user.name}</span>
+      <span className="flex items-center"><StatusLabel status={c.status} /></span>
+      <span className="flex items-center"><RiskBadge risk={c.risk} /></span>
+      <span className="truncate text-ink-2">{c.reason}</span>
+      <span className="tnum pr-6 text-right">{eur(c.amountAtRisk)}</span>
+      <span><TimeLeft c={c} /></span>
+      <AssigneePicker who={c.assignee} disabled={!isOpen(c.status)} onChange={(who) => assign(c.id, who)} />
+    </div>
+  )
+}
+
+type FilterKey = 'status' | 'priority' | 'risk' | 'reason' | 'assignee' | 'confidence'
+type Picked = Record<FilterKey, string[]>
+type FilterGroup = { key: FilterKey; label: string; options: string[]; value: (c: Case) => string }
+const noFilters: Picked = { status: [], priority: [], risk: [], reason: [], assignee: [], confidence: [] }
+
+// One "Filters" button; each filter is a section with checkboxes (several values allowed).
+function FiltersMenu({ groups, picked, onChange }: { groups: FilterGroup[]; picked: Picked; onChange: (p: Picked) => void }) {
+  const [open, setOpen] = useState(false)
+  const [section, setSection] = useState<FilterKey | null>(null)
+  // Every time the panel opens or closes, all sections start closed.
+  const toggleMenu = (next: boolean) => {
+    setOpen(next)
+    setSection(null)
+  }
+  const toggle = (k: FilterKey, v: string) => onChange({ ...picked, [k]: picked[k].includes(v) ? picked[k].filter((x) => x !== v) : [...picked[k], v] })
+  return (
+    <div className="relative">
+      <button onClick={() => toggleMenu(!open)} className={cx('relative z-20 flex h-9 w-full items-center gap-2 rounded-8 border bg-white px-3 text-left text-13', open ? 'border-faint' : 'border-line-strong hover:border-faint')}>
+        <ListFilter className="size-4 text-muted" />
+        <span className="flex-1">Filters</span>
+        <Plus className={cx('size-4 text-muted transition-transform', open && 'rotate-45')} />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => toggleMenu(false)} />
+          <div className="absolute top-10 left-0 z-20 w-full overflow-hidden rounded-8 border border-line bg-white shadow-md animate-fade-in">
+            {groups.map((g) => {
+              const isOpen = section === g.key
+              const n = picked[g.key].length
+              return (
+                <div key={g.key} className="border-b border-line last:border-0">
+                  <button onClick={() => setSection(isOpen ? null : g.key)} className="flex h-10 w-full items-center gap-2 px-3 text-left text-13 hover:bg-subtle">
+                    <span className="font-medium">{g.label}</span>
+                    {n > 0 && <span className="text-muted">{n} selected</span>}
+                    <ChevronDown className={cx('ml-auto size-4 text-muted transition-transform', isOpen && 'rotate-180')} />
+                  </button>
+                  {isOpen && (
+                    // Long lists (like Reason) show about 5 options, then scroll.
+                    <div className="max-h-44 overflow-y-auto px-2 pb-2">
+                      {g.options.map((o) => {
+                        const on = picked[g.key].includes(o)
+                        return (
+                          <button key={o} onClick={() => toggle(g.key, o)} className="flex h-8 w-full items-center gap-2 rounded-8 px-2 text-left text-13 hover:bg-hover">
+                            <span className={cx('flex size-4 shrink-0 items-center justify-center rounded-4 border', on ? 'border-ink bg-ink text-white' : 'border-line-strong bg-white')}>
+                              {on && <Check className="size-3" strokeWidth={3} />}
+                            </span>
+                            {g.key === 'assignee' && (o === 'Unassigned' ? <span className="size-5 shrink-0 rounded-full border border-dashed border-faint" /> : <Avatar size="xs" initials={initialsOf(o)} name={o} />)}
+                            <span className="flex-1 truncate">{o}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function Empty({ text, caughtUp }: { text: string; caughtUp?: boolean }) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-2 py-24 text-center">
+      <span className="flex size-10 items-center justify-center rounded-full bg-subtle">
+        <Check className="size-5 text-muted" />
+      </span>
+      <p className="mt-1 text-14 font-medium">{caughtUp ? 'All caught up' : 'Nothing here'}</p>
+      <p className="max-w-80 text-muted">{text}</p>
+    </div>
+  )
+}
+
+function Loading() {
+  return (
+    <>
+      {Array.from({ length: 8 }).map((_, i) => (
+        <div key={i} className="flex h-12 items-center gap-6 border-b border-line px-4">
+          {['w-10', 'w-40', 'w-18', 'w-30', 'w-28', 'w-15', 'w-12', 'w-22'].map((w) => (
+            <span key={w} className={cx('h-3 animate-pulse rounded-4 bg-hover', w)} />
+          ))}
+        </div>
+      ))}
+    </>
+  )
+}
