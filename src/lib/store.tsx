@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type Context, type ReactNode } from 'react'
+import { bandOf, bandWhy, interpret } from './interpret'
 import { cases as initial, isOpen, ME, type Case, type Correction, type HistoryItem, type Status } from '../data/cases'
 
 // Hash routes keep every screen and state reachable by URL (works on GitHub Pages
@@ -39,6 +40,7 @@ type Store = {
   correct: (id: string, target: string, text: string, scope: 'case' | 'lesson') => void
   assign: (id: string, who: string | null) => void
   release: (id: string) => void
+  rate: (id: string, part: string, rating: 'up' | 'down' | null, detail?: string) => void
   toast: Toast | null
   showToast: (t: Omit<Toast, 'id'>) => void
   hideToast: () => void
@@ -91,38 +93,59 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setList((all) =>
       all.map((c) => {
         if (c.id !== id) return c
-        // A prepared answer is used once; a second comment on the same line gets the generic reply.
+        // A prepared answer is used once; otherwise the note is read with simple rules, or gets the generic reply.
         const fix = c.fixes?.find((f) => f.target === target && !c.corrections?.some((x) => x.target === target && x.newSignal))
-        const signals = fix?.signal ? c.signals.map((x) => (x.id === fix.signal!.id ? fix.signal! : x)) : c.signals
+        const old = c.signals.find((x) => x.id === target)
+        const read = !fix && old ? interpret(old, text) : null
+        const newSignal = fix?.signal ?? read?.signal
+        const signals = newSignal ? c.signals.map((x) => (x.id === newSignal.id ? newSignal : x)) : c.signals
         const risk = Math.max(0, Math.min(100, signals.reduce((n, x) => n + x.points, 0)))
-        const label = target.startsWith('summary') ? 'a line of the AI summary' : `"${c.signals.find((x) => x.id === target)?.title ?? 'a signal'}"`
+        const label = target.startsWith('summary') ? 'a line of the AI summary' : `"${old?.title ?? 'a signal'}"`
         const correction: Correction = {
           id: (c.corrections?.length ?? 0) + 1,
           target,
           text,
           scope,
-          reply: fix?.reply ?? GENERIC_REPLY,
-          why: fix?.why ?? '',
+          reply: fix?.reply ?? read?.reply ?? GENERIC_REPLY,
+          why: fix?.why ?? read?.why ?? '',
           oldRisk: c.risk,
           newRisk: risk,
-          oldSignal: fix?.signal ? c.signals.find((x) => x.id === fix.signal!.id) : undefined,
-          newSignal: fix?.signal,
+          oldSignal: newSignal ? c.signals.find((x) => x.id === newSignal.id) : undefined,
+          newSignal,
           summary: fix?.summary,
           before: c,
+          at: Date.now(),
         }
         const where = scope === 'lesson' ? 'Sent to the AI team as a lesson.' : 'Only this case.'
         const score = risk !== c.risk ? ` Risk ${c.risk} → ${risk}.` : ''
-        // The suggestion can change, but the decision always stays with the reviewer.
-        const softer = c.suggested === 'reject' && risk < 85
+        // The suggestion follows the score when a correction moves it into another band; the decision always stays with the reviewer.
+        const band = bandOf(risk)
+        const moved = band !== bandOf(c.risk)
         return {
           ...c,
           signals,
           risk,
-          suggested: softer ? 'escalate' : c.suggested,
-          suggestedWhy: softer ? 'Some signals are now explained by your corrections. A specialist should check the rest.' : c.suggestedWhy,
+          user: read?.kyc ? { ...c.user, kyc: read.kyc } : c.user,
+          suggested: moved ? band : c.suggested,
+          suggestedWhy: moved ? bandWhy[band] : c.suggestedWhy,
           corrections: [...(c.corrections ?? []), correction],
           history: [...c.history, { time: 'Just now', who: ME.name, text: `Corrected ${label}: “${text}”${score} ${where}` }],
         }
+      }),
+    )
+  }, [])
+
+  // Thumbs up or down on an AI answer; a thumbs down can carry reasons and a note. Logged in the Case log.
+  const rate = useCallback((id: string, part: string, rating: 'up' | 'down' | null, detail?: string) => {
+    const what = part === 'suggestion' ? 'the AI suggestion' : 'the AI summary'
+    setList((all) =>
+      all.map((c) => {
+        if (c.id !== id) return c
+        const ratings = { ...c.ratings }
+        if (rating) ratings[part] = rating
+        else delete ratings[part]
+        const text = rating === 'up' ? `Marked ${what} as helpful.` : rating === 'down' ? `Marked ${what} as not helpful.${detail ? ` ${detail}` : ''}` : null
+        return { ...c, ratings, history: text ? [...c.history, { time: 'Just now', who: ME.name, text }] : c.history }
       }),
     )
   }, [])
@@ -145,7 +168,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const hideToast = useCallback(() => setToast(null), [])
   const notice = useCallback((text: string) => setToast({ id: Date.now(), text }), [])
 
-  return <Ctx.Provider value={{ cases: list, decide, restore, claim, correct, assign, release, toast, showToast, hideToast, notice }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ cases: list, decide, restore, claim, correct, assign, release, rate, toast, showToast, hideToast, notice }}>{children}</Ctx.Provider>
 }
 
 export const useStore = () => {

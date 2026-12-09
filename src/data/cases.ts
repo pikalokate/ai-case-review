@@ -63,6 +63,8 @@ export type Correction = {
   newSignal?: Signal
   summary?: { from: string; to: string }
   before: Case
+  /** When it was made (ms), so only a fresh change glows on the page. */
+  at?: number
 }
 
 export type Case = {
@@ -89,6 +91,8 @@ export type Case = {
   history: HistoryItem[]
   fixes?: Fix[]
   corrections?: Correction[]
+  /** Thumbs up or down from the reviewer on an AI answer ('suggestion', 'summary'). */
+  ratings?: Record<string, 'up' | 'down'>
 }
 
 export const ME = { name: 'Nina Ross', initials: 'NR', team: 'Team lead' }
@@ -427,7 +431,7 @@ const more: Case[] = [
     reason: 'Many payments',
     priority: 'normal',
     status: 'pending',
-    createdMinAgo: 300,
+    createdMinAgo: 180,
     slaMin: 480,
     amountAtRisk: 640,
     summary: '22 card payments in one day, at 18 different places, €640 in total. It is much more than usual, but all payments are in Amsterdam, in person, with the usual phone nearby. It looks like a busy day out, not fraud.',
@@ -605,6 +609,10 @@ export const byPriority = (a: Case, b: Case) => {
 }
 
 export const timeLeft = (c: Case) => c.slaMin - c.createdMinAgo
+
+// Time left turns red under 4 hours, so reviewers see early which cases are running out of time.
+export const TIME_RED_MIN = 240
+export const timeIsShort = (left: number) => left < TIME_RED_MIN
 
 export const fmtMin = (m: number) => {
   const a = Math.abs(m)

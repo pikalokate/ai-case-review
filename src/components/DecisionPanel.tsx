@@ -1,7 +1,10 @@
 import { ArrowLeft, ArrowUpRight, Check, CircleHelp, Lock, ShieldX, Sparkles } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { byPriority, eur, ME, type Case, type Status } from '../data/cases'
+import { freshCorrection } from '../lib/ai'
 import { go, useStore } from '../lib/store'
+import { AiRating } from './AiRating'
+import { AiSparkle } from './AiSparkle'
 import { Button, cx } from './ui'
 
 export type Action = 'approve' | 'reject' | 'escalate' | 'request'
@@ -34,6 +37,9 @@ export const canDecide = (c: Case) => c.status === 'pending' || ((c.status === '
 // Decision row at the top of the case: AI suggestion, then the four actions in a fixed order.
 export function DecisionBar({ c }: { c: Case }) {
   const { notice, release } = useStore()
+  // When a correction changes the AI's suggestion, the suggestion glows for a moment.
+  const fresh = freshCorrection(c)
+  const changed = fresh && fresh.before.suggested !== c.suggested
   if (c.status === 'in_review' && !canDecide(c))
     return (
       <div className="mt-6 flex items-center gap-4">
@@ -53,16 +59,18 @@ export function DecisionBar({ c }: { c: Case }) {
   }
   return (
     <div className="mt-6">
-      <p className="flex gap-3 rounded-8 bg-panel px-5 py-3 text-14">
-        <Sparkles className="size-5 shrink-0 text-muted" />
-        <span>
+      <div key={changed ? fresh.id : 'ai'} className={cx('ai-panel flex items-start gap-2 rounded-8 px-4 py-2 text-14', changed && 'animate-ai-flash')}>
+        <AiSparkle className="size-5 shrink-0" />
+        <span className="flex-1">
           <span className="font-medium">AI suggests: {suggestedLabel[c.suggested]}</span>
           <span className="text-ink-2"> · {c.suggestedWhy}</span>
         </span>
-      </p>
+        <AiRating c={c} part="suggestion" />
+      </div>
       <div className="mt-3 flex items-center gap-3">
         {actions.map((a) => (
-          <Button key={a.key} size="lg" variant={a.key === c.suggested ? 'primary' : 'secondary'} onClick={() => go(`/case/${c.id}?panel=${a.key}`)}>
+          <Button key={a.key} size="lg" variant={a.key === c.suggested ? 'primary' : 'secondary'} onClick={() => go(`/case/${c.id}?panel=${a.key}`)} title={a.key === c.suggested ? 'Suggested by Risk AI' : undefined}>
+            {a.key === c.suggested && <AiSparkle light className="size-4" />}
             {a.label}
           </Button>
         ))}
@@ -76,11 +84,11 @@ export function DecisionBar({ c }: { c: Case }) {
   )
 }
 
-export function Block({ title, aside, children, className }: { title?: ReactNode; aside?: ReactNode; children: ReactNode; className?: string }) {
+export function Block({ title, aside, children, className, ai }: { title?: ReactNode; aside?: ReactNode; children: ReactNode; className?: string; ai?: boolean }) {
   return (
-    <section className={cx('rounded-8 bg-panel p-5', className)}>
+    <section className={cx('rounded-8', ai ? 'ai-panel p-4' : 'bg-panel p-5', className)}>
       {title && (
-        <div className="mb-3 flex items-center gap-2">
+        <div className={cx('flex items-center gap-2', ai ? 'mb-2' : 'mb-3')}>
           <h2 className="text-14 font-medium">{title}</h2>
           {aside && <span className="ml-auto text-12 text-muted">{aside}</span>}
         </div>

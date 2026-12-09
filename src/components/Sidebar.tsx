@@ -2,6 +2,8 @@ import { BarChart3, Bot, ChevronDown, CircleUser, Inbox, Search, Settings, Layer
 import type { ReactNode } from 'react'
 import { isOpen, ME } from '../data/cases'
 import { go, NOT_IN_PROTOTYPE, useStore, type Route } from '../lib/store'
+import { AI_NAME } from '../lib/ai'
+import { AiAvatar } from './AiAvatar'
 import { Avatar, cx } from './ui'
 
 export function Logo() {
@@ -65,7 +67,18 @@ export function Sidebar({ route }: { route: Route }) {
         <Item icon={<Settings className={i} />} label="Settings" onClick={soon} />
       </nav>
 
-      <button onClick={soon} className="mt-auto flex h-8 w-full items-center gap-2 rounded-8 px-2 text-left hover:bg-hover">
+      <button
+        onClick={() => go('/ai')}
+        className="ai-chip mt-auto mb-2 flex h-14 w-full items-center gap-2 rounded-8 px-2 text-left ring-1 ring-line outline-none"
+      >
+        <AiAvatar />
+        <span className="min-w-0">
+          <span className="block truncate text-13 font-medium">{AI_NAME}</span>
+          <span className="block truncate text-12 text-muted">Scores every case</span>
+        </span>
+      </button>
+
+      <button onClick={soon} className="flex h-8 w-full items-center gap-2 rounded-8 px-2 text-left hover:bg-hover">
         <Avatar size="xs" initials={ME.initials} name={ME.name} />
         <span className="truncate text-13 font-medium">{ME.name}</span>
         <ChevronDown className="size-4 text-muted" />

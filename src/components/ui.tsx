@@ -48,9 +48,10 @@ export function RiskBadge({ risk }: { risk: number }) {
   const t = riskTone(risk)
   return (
     <span className="tnum inline-flex items-center gap-2">
-      <span className={cx('inline-flex items-center gap-1 font-medium', t === 'high' ? 'text-risk-high' : 'text-risk-low')}>
-        <RiskBars risk={risk} />
-        {risk}%
+      {/* Icon always dark grey; only the number turns red for high risk. */}
+      <span className="inline-flex items-center gap-1 font-medium">
+        <span className="text-muted"><RiskBars risk={risk} /></span>
+        <span className={t === 'high' ? 'text-risk-high' : 'text-risk-low'}>{risk}%</span>
       </span>
       <span className="text-muted">{riskLevel(risk)}</span>
     </span>
@@ -63,7 +64,7 @@ export function RiskBars({ risk, size = 'sm' }: { risk: number; size?: 'sm' | 'm
   return (
     <svg viewBox="0 0 12 12" className={size === 'lg' ? 'size-5' : size === 'md' ? 'size-4' : 'size-3'} fill="currentColor" aria-hidden>
       {[4, 8, 12].map((h, i) => (
-        <rect key={h} x={i * 4 + 1} y={12 - h} width="2" height={h} opacity={i < n ? 1 : 0.25} />
+        <rect key={h} x={i * 4 + 1} y={12 - h} width="2" height={h} opacity={i < n ? 1 : 0.35} />
       ))}
     </svg>
   )

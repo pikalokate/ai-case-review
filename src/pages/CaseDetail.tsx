@@ -1,9 +1,12 @@
-import { ArrowLeft, CalendarClock, CalendarDays, ChevronDown, ChevronUp, CircleAlert, CreditCard, Globe, Hash, LogIn, MapPin, Monitor, Settings, ShieldCheck, Sparkles, UserRound, Wallet } from 'lucide-react'
+import { ArrowLeft, CalendarClock, CalendarDays, ChevronDown, ChevronUp, CircleAlert, Clock3, CreditCard, Globe, Hash, LogIn, MapPin, Monitor, Settings, ShieldCheck, ShieldX, Sparkles, UserRound, Wallet } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { byPriority, cardOf, eur, flaggedAt, fmtMin, isOpen, isUrgent, riskLevel, timeLeft, type ActivityItem, type Case } from '../data/cases'
+import { byPriority, cardOf, eur, flaggedAt, fmtMin, isOpen, isUrgent, riskLevel, timeIsShort, timeLeft, type ActivityItem, type Case } from '../data/cases'
+import { freshCorrection } from '../lib/ai'
 import { go, useStore, type Route } from '../lib/store'
 import { Block, DecisionBar, DecisionDrawer, type Action } from '../components/DecisionPanel'
-import { Composer, CorrectButton, Thread, Tracked, trackedText, useCountTo, type Scope } from '../components/CorrectAI'
+import { CorrectButton, CorrectChat, Tracked, trackedText, useCountTo } from '../components/CorrectAI'
+import { AiRating } from '../components/AiRating'
+import { AiSparkle } from '../components/AiSparkle'
 import { AssigneePicker, Avatar, CardIcon, cx, RiskBars, StatusLabel } from '../components/ui'
 
 const groupOf = (s: Case['status']) =>
@@ -77,7 +80,7 @@ export function CaseDetail({ route }: { route: Route }) {
         </nav>
 
         <div className="mt-6 space-y-8">
-            {tab === 'overview' && <Overview key={['correct', 'checking', 'corrected'].map((k) => route.query.get(k)).join('|') + c.id} c={c} route={route} />}
+            {tab === 'overview' && <Overview key={['correct', 'corrected'].map((k) => route.query.get(k)).join('|') + c.id} c={c} route={route} />}
             {tab === 'transactions' && <Transactions c={c} />}
             {tab === 'activity' && <Activity items={c.activity} />}
             {tab === 'cluster' && c.cluster && <Cluster c={c} />}
@@ -100,6 +103,7 @@ function NavBtn({ children, onClick, disabled, label }: { children: ReactNode; o
   )
 }
 
+
 // Only high risk is coloured; medium and low stay grey.
 const riskText = (r: number) => (r >= 80 ? 'text-risk-high' : 'text-risk-low')
 
@@ -108,18 +112,20 @@ function Stats({ c }: { c: Case }) {
   const risk = useCountTo(c.risk)
   const changes = (c.corrections ?? []).filter((x) => x.newRisk !== x.oldRisk)
   const why = changes.length ? `${changes[0].oldRisk} → ${c.risk} · ${changes[changes.length - 1].why}` : null
+  const fresh = freshCorrection(c)
+  const scoreMoved = fresh && fresh.newRisk !== fresh.oldRisk
   const tiles: [string, ReactNode, ReactNode?, ReactNode?][] = [
     ['Risk score', <span className="inline-flex items-center gap-2"><span className={riskText(c.risk)} title={`${riskLevel(c.risk)} risk`}><RiskBars risk={c.risk} size="lg" /></span>{risk}%</span>, undefined, why],
     ['AI confidence', <span className={cx('capitalize', c.confidence === 'low' && 'text-risk-mid')}>{c.confidence}</span>],
     ['At risk', eur(c.amountAtRisk)],
     isOpen(c.status)
-      ? ['Time left', <span className="inline-flex items-center gap-2">{left <= 30 && <span className="size-3 rounded-full bg-risk-high" title="30 minutes or less left" />}{fmtMin(left)}</span>, `of ${fmtMin(c.slaMin)}`]
+      ? ['Time left', <span className="inline-flex items-center gap-1"><Clock3 className={cx('size-5', timeIsShort(left) ? 'text-risk-high' : 'text-risk-low')} aria-label={timeIsShort(left) ? 'Less than 4 h left' : undefined} />{fmtMin(left)}</span>, `of ${fmtMin(c.slaMin)}`]
       : ['Decided', c.history[c.history.length - 1]?.time ?? '—'],
   ]
   return (
     <div className="grid grid-cols-4 gap-3">
       {tiles.map(([label, value, sub, note]) => (
-        <div key={label} className="rounded-8 bg-panel px-5 py-4">
+        <div key={label + (label === 'Risk score' && scoreMoved ? `-${fresh.id}` : '')} className={cx('rounded-8 border border-line px-5 py-4', label === 'Risk score' && scoreMoved && 'animate-ai-flash')}>
           <p className="text-12 text-muted">{label}</p>
           <p className="tnum mt-1 text-24 font-medium">
             {value}
@@ -132,17 +138,11 @@ function Stats({ c }: { c: Case }) {
   )
 }
 
-type Checking = { target: string; text: string; scope: Scope } | null
-
-// Overview tab, with "Correct the AI": comment on a summary line or a signal, the AI answers.
-// URL states for screenshots: ?correct=s3 (box open), ?checking=s3, ?corrected=s3,s2.
+// Overview tab, with "Correct the AI": click a summary line or a signal's Correct button, and a small Risk AI chat opens next to it.
+// URL states for screenshots: ?correct=s3 (chat open on that signal), ?corrected=s3,s2 (corrections already made).
 function Overview({ c, route }: { c: Case; route: Route }) {
-  const { correct, restore } = useStore()
-  const [open, setOpen] = useState<string | null>(route.query.get('correct'))
-  const [checking, setChecking] = useState<Checking>(() => {
-    const t = route.query.get('checking')
-    return t ? { target: t, text: c.fixes?.find((f) => f.target === t)?.example ?? '', scope: 'case' } : null
-  })
+  const { correct } = useStore()
+  const [chat, setChat] = useState<{ target: string; el: HTMLElement } | null>(null)
   const applied = useRef(false)
   useEffect(() => {
     if (applied.current) return
@@ -150,56 +150,40 @@ function Overview({ c, route }: { c: Case; route: Route }) {
     for (const t of route.query.get('corrected')?.split(',') ?? []) {
       if (!c.corrections?.some((x) => x.target === t)) correct(c.id, t, c.fixes?.find((f) => f.target === t)?.example ?? '', 'case')
     }
+    const t = route.query.get('correct')
+    const el = t && document.querySelector<HTMLElement>(`[data-correct="${t}"]`)
+    if (t && el) setChat({ target: t, el })
   }, [c, correct, route])
 
-  const send = (target: string, text: string, scope: Scope) => {
-    setOpen(null)
-    setChecking({ target, text, scope })
-    setTimeout(() => {
-      correct(c.id, target, text, scope)
-      setChecking(null)
-    }, 1400)
-  }
-  const latest = c.corrections?.[c.corrections.length - 1]
-  const p = { c, open, setOpen, checking, send, undo: () => latest && restore(latest.before), editable: isOpen(c.status) }
+  const label = (t: string) => (t.startsWith('summary') ? 'this line of the summary' : c.signals.find((s) => s.id === t)?.title ?? 'this signal')
+  const p = { c, open: chat?.target ?? null, onCorrect: (target: string, el: HTMLElement) => setChat({ target, el }), editable: isOpen(c.status) }
   return (
     <>
       <Stats c={c} />
       <AiReasoning {...p} />
       <Signals {...p} />
+      {chat && <CorrectChat key={chat.target} c={c} target={chat.target} label={label(chat.target)} anchor={chat.el} onClose={() => setChat(null)} />}
     </>
   )
 }
 
-type CorrectProps = { c: Case; open: string | null; setOpen: (t: string | null) => void; checking: Checking; send: (target: string, text: string, scope: Scope) => void; undo: () => void; editable: boolean }
-
-// Comment box, past threads and the "re-checking" state for one target.
-function CorrectionArea({ target, c, open, setOpen, checking, send, undo }: CorrectProps & { target: string }) {
-  const latest = c.corrections?.[c.corrections.length - 1]
-  return (
-    <>
-      {(c.corrections ?? []).filter((x) => x.target === target).map((x) => (
-        <Thread key={x.id} text={x.text} scope={x.scope} reply={x.reply} onUndo={x.id === latest?.id ? undo : undefined} />
-      ))}
-      {checking?.target === target && <Thread text={checking.text} scope={checking.scope} checking />}
-      {open === target && <Composer defaultText={c.fixes?.find((f) => f.target === target)?.example ?? ''} onSend={(t, sc) => send(target, t, sc)} onCancel={() => setOpen(null)} />}
-    </>
-  )
-}
+type CorrectProps = { c: Case; open: string | null; onCorrect: (target: string, el: HTMLElement) => void; editable: boolean }
 
 function AiReasoning(props: CorrectProps) {
-  const { c, open, setOpen, editable } = props
+  const { c, open, onCorrect, editable } = props
   const sentences = c.summary.split(/(?<=\.)\s+/)
   const changes = (c.corrections ?? []).flatMap((x) => (x.summary ? [x.summary] : []))
+  const fresh = freshCorrection(c)
   return (
-    <Block title={<span className="flex items-center gap-2"><Sparkles className="size-4 text-muted" />Why the AI flagged this</span>} aside={editable ? 'AI can be wrong. Click a line to correct it.' : 'AI can be wrong. Check the evidence.'}>
+    <Block ai title={<span className="flex items-center gap-1"><AiSparkle />Why the AI flagged this</span>} aside={<span className="flex items-center gap-3">{editable ? 'AI can be wrong. Click a line to correct it.' : 'AI can be wrong. Check the evidence.'}<AiRating c={c} part="summary" /></span>}>
       <p className="max-w-195 text-16">
         {sentences.map((line, i) => (
           <span key={i}>
             <span
-              onClick={editable ? () => setOpen(`summary:${i}`) : undefined}
+              data-correct={`summary:${i}`}
+              onClick={editable ? (e) => onCorrect(`summary:${i}`, e.currentTarget) : undefined}
               title={editable ? 'Correct this line' : undefined}
-              className={cx(editable && 'cursor-pointer rounded-4 hover:bg-hover', open === `summary:${i}` && 'bg-hover')}
+              className={cx('rounded-4', editable && 'cursor-pointer hover:bg-hover', open === `summary:${i}` && 'bg-hover', fresh?.summary && line.includes(fresh.summary.from) && 'animate-ai-flash')}
             >
               {trackedText(line, changes)}
             </span>
@@ -207,7 +191,6 @@ function AiReasoning(props: CorrectProps) {
           </span>
         ))}
       </p>
-      {sentences.map((_, i) => <CorrectionArea key={i} target={`summary:${i}`} {...props} />)}
       {c.missing && (
         <div className="mt-4 flex gap-3 rounded-8 bg-white px-4 py-3">
           <CircleAlert className="size-5 shrink-0 text-risk-mid" />
@@ -225,7 +208,8 @@ function AiReasoning(props: CorrectProps) {
 
 // The score taken apart: each signal, and how much it adds or takes away.
 function Signals(props: CorrectProps) {
-  const { c, setOpen, editable } = props
+  const { c, open, onCorrect, editable } = props
+  const fresh = freshCorrection(c)
   const max = Math.max(...c.signals.map((s) => Math.abs(s.points)))
   // The first value a signal had before any correction, to show as crossed out.
   const original = (id: string) => (c.corrections ?? []).find((x) => x.oldSignal?.id === id)?.oldSignal
@@ -237,14 +221,14 @@ function Signals(props: CorrectProps) {
         {c.signals.map((s) => {
           const was = original(s.id)
           return (
-            <li key={s.id} className="group py-3">
+            <li key={s.id} className={cx('group rounded-4 py-3', fresh?.newSignal?.id === s.id && 'animate-ai-flash')}>
               <div className="grid grid-signal items-center gap-8">
                 <div className="min-w-0">
                   <p className="flex items-center gap-2 text-14">
                     <span>{was && was.title !== s.title ? <Tracked from={was.title} to={s.title} /> : s.title}</span>
                     {editable && (
-                      <span className="opacity-0 transition-opacity group-hover:opacity-100">
-                        <CorrectButton onClick={() => setOpen(s.id)} />
+                      <span data-correct={s.id} className={cx('transition-opacity group-hover:opacity-100', open === s.id ? 'opacity-100' : 'opacity-0')}>
+                        <CorrectButton onClick={(e) => onCorrect(s.id, e.currentTarget)} />
                       </span>
                     )}
                   </p>
@@ -260,7 +244,6 @@ function Signals(props: CorrectProps) {
                   </span>
                 </div>
               </div>
-              <CorrectionArea target={s.id} {...props} />
             </li>
           )
         })}
@@ -447,7 +430,7 @@ function Details({ c }: { c: Case }) {
         ['Customer ID', <Hash className={i} />, <span className="tnum">{u.id}</span>],
         ['Country', <MapPin className={i} />, `${u.country}${u.city !== '—' ? `, ${u.city}` : ''}`],
         ['Account opened', <CalendarDays className={i} />, `Opened ${u.opened !== '—' ? u.opened : `${u.accountAge} ago`}`],
-        ['Identity', <ShieldCheck className="size-4 text-safe" />, u.kyc],
+        ['Identity', /not/i.test(u.kyc) ? <ShieldX className="size-4 text-risk-high" /> : <ShieldCheck className="size-4 text-safe" />, u.kyc],
       ],
     ],
     [

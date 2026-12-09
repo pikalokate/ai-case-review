@@ -1,6 +1,6 @@
-import { ArrowDownWideNarrow, Check, ChevronDown, CircleCheck, CircleDashed, Hourglass, Layers, ListFilter, Plus, Search, X } from 'lucide-react'
+import { ArrowDownWideNarrow, Check, ChevronDown, CircleCheck, CircleDashed, Clock3, Hourglass, Layers, ListFilter, Plus, Search, X } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
-import { byPriority, eur, fmtMin, isOpen, isUrgent, ME, riskLevel, statusLabel, TEAM, timeLeft, type Case } from '../data/cases'
+import { byPriority, eur, fmtMin, isOpen, isUrgent, ME, riskLevel, statusLabel, TEAM, timeIsShort, timeLeft, type Case } from '../data/cases'
 import { go, useStore, type Route } from '../lib/store'
 import { AssigneePicker, Avatar, cx, initialsOf, RiskBadge, StatusLabel } from '../components/ui'
 
@@ -104,7 +104,7 @@ export function Queue({ route }: { route: Route }) {
         <span>Risk score</span>
         <span>Reason</span>
         <span className="pr-6 text-right">At risk</span>
-        <span>Time left</span>
+        <span className="pl-4" title="Turns red when less than 4 h are left">Time left</span>
         <span>Assigned to</span>
       </div>
 
@@ -140,9 +140,14 @@ function Group({ label, count, tone }: { label: string; count: number; tone?: 'u
 function TimeLeft({ c }: { c: Case }) {
   if (!isOpen(c.status)) return <span className="text-muted">—</span>
   const left = timeLeft(c)
-  // Red only at 30 minutes or less, which is also when a case becomes urgent.
-  const tone = left <= 30 ? 'text-risk-high' : left / c.slaMin < 0.5 ? 'text-risk-mid' : 'text-ink-2'
-  return <span className={cx('tnum', tone)}>{left < 0 ? `${fmtMin(left)} over` : fmtMin(left)}</span>
+  const tone = timeIsShort(left) ? 'text-risk-high' : 'text-muted'
+  return (
+    <span className={cx('tnum inline-flex items-center gap-1', tone)}>
+      {/* clock is always light grey; only the number turns red under 4 hours */}
+      <Clock3 strokeWidth={2.5} className="size-3 shrink-0 text-faint" />
+      {left < 0 ? `${fmtMin(left)} over` : fmtMin(left)}
+    </span>
+  )
 }
 
 function Row({ c, onOpen }: { c: Case; onOpen: (c: Case) => void }) {
@@ -155,7 +160,7 @@ function Row({ c, onOpen }: { c: Case; onOpen: (c: Case) => void }) {
       <span className="flex items-center"><RiskBadge risk={c.risk} /></span>
       <span className="truncate text-ink-2">{c.reason}</span>
       <span className="tnum pr-6 text-right">{eur(c.amountAtRisk)}</span>
-      <span><TimeLeft c={c} /></span>
+      <span className="pl-4"><TimeLeft c={c} /></span>
       <AssigneePicker who={c.assignee} disabled={!isOpen(c.status)} onChange={(who) => assign(c.id, who)} />
     </div>
   )

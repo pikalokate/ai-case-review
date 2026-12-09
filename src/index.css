@@ -70,6 +70,29 @@
   --color-violet-bg: #f1ecfb;
   --color-card-visa: #1a3fd1;
 
+  /* AI surface: soft grey with a warm glow at the bottom. */
+  --color-ai-1: #d6d6d8;
+  --color-ai-2: #cfcfd1;
+  --color-ai-3: #b0b0b2;
+  --color-ai-4: #bcb3ae;
+  --color-ai-5: #ddc9bf;
+  --color-ai-glow: #fff1e3;
+  --color-ai-glow-2: #f6d5bf;
+  /* Sidebar AI block: a calm grey close to the sidebar, lit by soft white from above. */
+  --color-ai-chip: #ececef;
+  --color-ai-chip-light: #ffffff;
+  --color-ai-chip-shade: #d9d9de;
+  /* The orb's colours, for the still avatar. */
+  --color-ai-orb-blue: #7d8db8;
+  --color-ai-orb-lilac: #9a8cc6;
+  --color-ai-orb-peach: #eaa890;
+  --color-ai-orb-base: #d8d8dc;
+  --color-ai-orb-shade: #74747c;
+  /* The AI mark (the two stars): a cool graphite gradient, professional rather than playful. */
+  --color-ai-mark-1: #4f5466;
+  --color-ai-mark-2: #8f8fa6;
+  --color-ai-panel: #f9f9fb;
+
   --color-overlay: rgb(0 0 0 / 0.1);
   --color-header: rgb(255 255 255 / 0.9);
   --color-on-dark-muted: rgb(255 255 255 / 0.6);
@@ -80,17 +103,60 @@
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06);
   --shadow-md: 0 8px 24px rgb(0 0 0 / 0.1);
   --shadow-lg: -12px 0 40px rgb(0 0 0 / 0.08);
+  --shadow-ai-halo: 0 0 0 4px rgb(154 140 198 / 0.12), 0 0 16px rgb(125 141 184 / 0.3);
 
   /* Motion */
   --animate-fade-in: fade-in 120ms ease-out;
   --animate-panel-in: panel-in 180ms ease-out;
   --animate-toast-in: toast-in 180ms ease-out;
+  --animate-ai-pop: ai-pop 200ms ease-out;
+  --animate-ai-flash: ai-flash 2000ms ease-out;
+  --animate-ai-dot: ai-dot 1000ms ease-in-out infinite;
+  --animate-ai-swirl: ai-swirl 2400ms linear infinite;
+  --animate-ai-ring: ai-ring 1200ms ease-out 2;
+  --animate-ai-check: ai-check 400ms ease-out 500ms both;
+  --animate-ai-thumb: ai-thumb 360ms ease-out;
 
   @keyframes fade-in {
     from { opacity: 0; }
   }
   @keyframes panel-in {
     from { opacity: 0; transform: translateX(16px); }
+  }
+  /* the AI popup opens with a small lift */
+  @keyframes ai-pop {
+    from { opacity: 0; transform: translateY(4px) scale(0.98); }
+  }
+  /* whatever the AI just changed glows softly, then settles */
+  @keyframes ai-flash {
+    0%, 30% { background-color: var(--color-violet-bg); box-shadow: 0 0 0 4px var(--color-violet-bg); }
+    100% { background-color: transparent; box-shadow: 0 0 0 4px transparent; }
+  }
+  @keyframes ai-dot {
+    0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+    40% { opacity: 1; transform: translateY(-2px); }
+  }
+  @keyframes ai-swirl {
+    to { rotate: 360deg; }
+  }
+  /* success: a soft ring spreads out from the sphere, and a check mark draws itself */
+  @keyframes ai-ring {
+    from { opacity: 0.5; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.8); }
+  }
+  @keyframes ai-check {
+    from { stroke-dashoffset: 24; }
+    to { stroke-dashoffset: 0; }
+  }
+  /* a thumb that was just chosen pops a little */
+  @keyframes ai-thumb {
+    0% { transform: scale(1) rotate(0); }
+    40% { transform: scale(1.35) rotate(-12deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  @keyframes ai-shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
   }
   @keyframes toast-in {
     from { opacity: 0; transform: translateY(8px); }
@@ -99,7 +165,7 @@
 
 /* Fixed column layouts (px on the 4px grid). */
 @utility grid-queue {
-  grid-template-columns: 80px 160px 144px 152px 184px 120px 112px 1fr;
+  grid-template-columns: 80px 160px 144px 152px 184px 120px 128px 1fr;
 }
 @utility grid-case {
   grid-template-columns: minmax(0, 1fr) 320px;
@@ -110,6 +176,116 @@
 }
 @utility grid-cluster {
   grid-template-columns: 240px minmax(0, 1fr);
+}
+
+/* Static fallback and sidebar look; the AI page draws a moving studio on top of it. */
+@utility ai-surface {
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 100%, var(--color-ai-glow) 0%, var(--color-ai-glow-2) 45%, transparent 100%),
+    linear-gradient(180deg, var(--color-ai-1) 0%, var(--color-ai-2) 30%, var(--color-ai-3) 60%, var(--color-ai-4) 82%, var(--color-ai-5) 100%);
+}
+
+@utility ai-chip {
+  background:
+    radial-gradient(ellipse 90% 80% at 30% 0%, var(--color-ai-chip-light) 0%, transparent 100%),
+    radial-gradient(ellipse 70% 90% at 100% 100%, var(--color-ai-chip-shade) 0%, transparent 100%),
+    var(--color-ai-chip);
+  position: relative;
+
+  /* a thin line of light along the top-right edge, like a highlight catching the border */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: radial-gradient(ellipse 45% 90% at 100% 0%, var(--color-ai-chip-light) 0%, var(--color-ai-chip-light) 35%, transparent 100%);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+}
+
+/* A soft, blurred mix of the orb's colours on grey: the AI's avatar. */
+@utility ai-avatar {
+  background:
+    radial-gradient(circle at 68% 30%, color-mix(in srgb, var(--color-ai-orb-peach) 85%, transparent) 0%, transparent 42%),
+    radial-gradient(circle at 30% 62%, color-mix(in srgb, var(--color-ai-orb-lilac) 45%, transparent) 0%, transparent 55%),
+    radial-gradient(circle at 60% 80%, color-mix(in srgb, var(--color-ai-orb-blue) 35%, transparent) 0%, transparent 50%),
+    var(--color-ai-orb-base);
+  filter: blur(3px);
+}
+
+/* The avatar's frame: the same thin line of light as the AI block on the left, and a thin shaded edge on the bottom right. */
+@utility ai-avatar-rim {
+  position: relative;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-ai-orb-shade) 30%, transparent);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 4px;
+    background: radial-gradient(ellipse 80% 70% at 100% 100%, color-mix(in srgb, var(--color-ai-orb-shade) 35%, transparent) 0%, transparent 100%);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    filter: blur(3px); /* soft, not a hard line */
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: radial-gradient(ellipse 80% 60% at 0% 40%, var(--color-ai-chip-light) 0%, var(--color-ai-chip-light) 35%, transparent 100%);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+}
+
+/* Status text while the AI works: a light sweeps across the words. */
+@utility ai-shimmer {
+  background: linear-gradient(90deg, var(--color-muted) 0%, var(--color-muted) 35%, var(--color-ink) 50%, var(--color-muted) 65%, var(--color-muted) 100%);
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: ai-shimmer 1600ms linear infinite;
+}
+
+/* Blocks the AI wrote: the panel grey with a faint cool grey-blue wash and a soft light, so AI content is easy to spot. */
+@utility ai-panel {
+  background:
+    radial-gradient(ellipse 60% 130% at 0% 0%, color-mix(in srgb, var(--color-ai-orb-blue) 9%, transparent) 0%, transparent 100%),
+    radial-gradient(ellipse 50% 130% at 100% 100%, color-mix(in srgb, var(--color-ai-mark-2) 8%, transparent) 0%, transparent 100%),
+    radial-gradient(ellipse 70% 90% at 60% 0%, color-mix(in srgb, var(--color-ai-chip-light) 80%, transparent) 0%, transparent 100%),
+    var(--color-ai-panel);
+}
+
+/* The avatar's volume: edges fall off a little and the bottom right is shaded, so it reads as a gently rounded sphere. Stays put while the colours swirl. */
+@utility ai-avatar-shade {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle at 40% 35%, transparent 50%, color-mix(in srgb, var(--color-ai-orb-shade) 28%, transparent) 100%),
+    radial-gradient(circle at 85% 88%, color-mix(in srgb, var(--color-ai-orb-shade) 50%, transparent) 0%, transparent 50%);
+  filter: blur(3px);
+}
+
+/* A painter's highlight on the avatar sphere: a soft, slanted white glint on the upper left. It stays put while the colours swirl. */
+@utility ai-avatar-glint {
+  position: absolute;
+  left: 18%;
+  top: 16%;
+  width: 38%;
+  height: 22%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, var(--color-ai-chip-light) 0%, color-mix(in srgb, var(--color-ai-chip-light) 60%, transparent) 45%, transparent 100%);
+  transform: rotate(-35deg);
+  filter: blur(2px);
 }
 
 html {
