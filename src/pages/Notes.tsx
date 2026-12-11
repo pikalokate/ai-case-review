@@ -1,28 +1,32 @@
 import type { ReactNode } from 'react'
+import { NotesHero } from '../components/NotesHero'
+import { AiCameo } from '../components/AiCameo'
+import { AiBackdrop } from '../components/AiBackdrop'
+import { Adaptive, Approach, Closing, Deliverables, Research, Tag, Task, UserFlow } from '../components/NotesBlocks'
 import { cx } from '../components/ui'
-import { go } from '../lib/store'
 
 // Design decisions page for reviewers: each part of the tool, what it does, and why.
 const media = (file: string) => `${import.meta.env.BASE_URL}notes/${file}`
 
 type Note = {
   /** Starts a group of notes with a short intro. */
-  group?: { title: string; text: ReactNode }
+  group?: { title: string; text: ReactNode; tag?: string; ways?: { title: string; text: string }[] }
+  /** Work beyond the brief gets a violet tag. */
+  tag?: string
   title: string
   media: { type: 'video' | 'image'; file: string; alt: string }
   what: ReactNode
   why: ReactNode
-  /** Only when the idea really came from somewhere worth naming. */
-  idea?: ReactNode
 }
 
 const notes: Note[] = [
   {
     title: 'Assigning cases',
+    tag: 'Bonus',
     media: { type: 'video', file: 'assign.mp4', alt: 'Clicking "Unassigned" opens a list of reviewers; picking one puts the case in review.' },
     what: (
       <>
-        <p>Every case shows who is working on it. Click the name, or "Unassigned", to pick someone from the team. The case moves to "In review", and the Case log records who assigned it and when.</p>
+        <p>Every case shows who is working on it. Click the name, or "Unassigned", to pick someone from the team. The case moves to "In review", and the Case log saves who assigned it and when.</p>
         <p>The sidebar has two views of the same table. <strong className="font-medium text-ink">Cases</strong> shows every case on the platform, so a team lead can see all the work and share it out. <strong className="font-medium text-ink">Assigned to me</strong> shows only my own cases, the ones I need to decide, so a reviewer can start the day from their own list.</p>
       </>
     ),
@@ -32,7 +36,6 @@ const notes: Note[] = [
         <p>Reviewers can take a case for themselves. A team lead with admin rights can also give a case to a teammate, for example when someone has too many cases or a case needs more experience.</p>
       </>
     ),
-    idea: <p>Linear: an assignee on every issue, and "My issues" in the sidebar.</p>,
   },
   {
     title: 'Status cards above the table',
@@ -40,11 +43,10 @@ const notes: Note[] = [
     what: <p>Four cards (Open, Waiting, Closed and All) with a count each. Clicking a card filters the same table, so there are no separate pages to jump between.</p>,
     why: (
       <>
-        <p>The counts show the workload at a glance. Open comes first and is selected by default, because it is the work to do now.</p>
+        <p>The numbers show how much work there is. Open comes first and is selected by default, because it is the work to do now.</p>
         <p>Waiting groups the cases where we wait for someone else: the customer (Waiting for data) or a specialist team (Escalated).</p>
       </>
     ),
-    idea: <p>Stripe: quick-filter cards with counts above its lists, for example in Payments and Radar reviews. I liked how fast it is to switch.</p>,
   },
   {
     title: 'Filters',
@@ -57,26 +59,22 @@ const notes: Note[] = [
     ),
     why: (
       <>
-        <p>A reviewer or a lead needs to cut a long queue fast, for example "Pending + High risk" to find urgent work nobody has taken.</p>
-        <p>The tags keep active filters visible, so nobody wonders why rows are missing. The panel and tags are one component, so any new list (like Customers) gets the same filters by adding a section.</p>
+        <p>A reviewer or a lead needs to make a long list shorter, fast, for example "Pending + High risk" to find urgent work nobody has taken.</p>
+        <p>The tags keep the chosen filters on screen, so nobody wonders why some rows are missing. The panel is built once, so any new list (like Customers) can use the same filters.</p>
       </>
     ),
-    idea: <p>A filter pattern I designed before for a payments product: one button, sections with checkboxes, tags under the toolbar.</p>,
   },
   {
     group: {
-      title: 'Three ways reviewers help the AI get better',
-      text: (
-        <>
-          <p>The brief asks how reviewers can give feedback to improve the AI. I gave them three ways, from the quickest to the deepest:</p>
-          <ul className="list-disc space-y-1 pl-5">
-            <li><strong className="font-medium text-ink">Thumbs up or down</strong> on every AI answer: a one-click check if the reviewer is happy with it.</li>
-            <li><strong className="font-medium text-ink">Correct</strong> on any line or signal: fix the AI right where it is wrong and see the case update.</li>
-            <li><strong className="font-medium text-ink">Give feedback</strong> on the Risk AI page: an open question for bigger ideas.</li>
-          </ul>
-          <p>Together they show if reviewers trust the AI, where exactly it is wrong, and what to improve next. Corrections can also go to the AI team as lessons, so the AI keeps learning from real cases.</p>
-        </>
-      ),
+      title: 'Four ways reviewers help the AI get better',
+      tag: 'Bonus task',
+      text: <p>The brief asks how reviewers can give feedback to improve the AI. I gave them four ways, from the quickest to the deepest. Together they show if reviewers trust the AI, where it is wrong, and what to fix next, so the AI keeps learning from real cases.</p>,
+      ways: [
+        { title: 'Thumbs up or down', text: 'On every AI answer. One click to say if the reviewer is happy with it.' },
+        { title: 'Correct the AI', text: 'On any line or signal. Fix the AI right where it is wrong and see the case update.' },
+        { title: 'Was the AI right?', text: 'When confirming a decision: Right, Partly or Wrong, with quick reasons like "Travel" or "Known merchant".' },
+        { title: 'Give feedback', text: 'On the Risk AI page. One open question for bigger ideas.' },
+      ],
     },
     title: 'Thumbs up or down on every AI answer',
     media: { type: 'video', file: 'ai-rating.mp4', alt: 'Small thumbs next to "AI suggests" and "Why the AI flagged this"; a thumbs down opens "What was the issue?" with quick answers and a note.' },
@@ -89,10 +87,9 @@ const notes: Note[] = [
     why: (
       <>
         <p>It is the fastest way to know if reviewers are happy with the AI or not. Reviewers are busy, so the feedback has to take a second, not a minute.</p>
-        <p>Quick answers make a thumbs down useful without typing. The note is there for reviewers who have time to say more.</p>
+        <p>With quick answers, a thumbs down is useful without typing. The note is there for reviewers who have time to say more.</p>
       </>
     ),
-    idea: <p>AI chat tools like ChatGPT and Claude: thumbs under every answer, and a short "what went wrong" form after a thumbs down.</p>,
   },
   {
     title: 'Correcting the AI',
@@ -107,22 +104,21 @@ const notes: Note[] = [
     why: (
       <>
         <p>AI can be wrong, and the reviewer often knows something the AI doesn't. Without a place to say it, the reviewer either follows the AI or ignores it, and the AI never learns.</p>
-        <p>Correcting right where the AI is wrong makes feedback fast and specific, and seeing the case update at once shows the AI listened. The decision always stays with the reviewer. Lessons are checked by people first, so one comment never changes the AI for everyone at once.</p>
+        <p>Correcting right where the AI is wrong makes feedback fast and clear, and when the case updates at once, the reviewer sees the AI listened. The decision always stays with the reviewer. Lessons are checked by people first, so one comment never changes the AI for everyone at once.</p>
       </>
     ),
-    idea: <p>How I work with AI every day. I build with Claude Code, and when it writes a document for me, I can comment right inside it and Claude updates the document straight away. I wanted the same feeling here: correct the AI where it is wrong and see the result immediately.</p>,
   },
   {
     title: 'Give feedback on Risk AI',
     media: { type: 'video', file: 'give-feedback.mp4', alt: 'The Risk AI page with a small window: "How can we improve Risk AI?", a text field and a Submit button.' },
     what: (
       <>
-        <p>The Risk AI page has a Give feedback button. It opens a small window with one open question, "How can we improve Risk AI?", a text field and Submit. After Submit, a short animation and a thank-you confirm the note was sent to the AI team.</p>
+        <p>The Risk AI page has a Give feedback button. It opens a small window with one open question, "How can we improve Risk AI?", a text field and Submit. After Submit, a short animation and a thank-you show the note was sent to the AI team.</p>
       </>
     ),
     why: (
       <>
-        <p>Thumbs and corrections are about one answer in one case. Some ideas are bigger, for example "show where each signal comes from". An open question collects them in one place for the AI team.</p>
+        <p>Thumbs and corrections are about one answer in one case. Some ideas are bigger, for example "show where each signal comes from". One open question keeps them in one place for the AI team.</p>
       </>
     ),
   },
@@ -130,27 +126,54 @@ const notes: Note[] = [
 
 export function Notes() {
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-header px-8 backdrop-blur">
-        <span className="text-14 font-medium">Case Review · Design decisions</span>
-        <button onClick={() => go('/queue?view=open')} className="text-muted hover:text-ink">Open the prototype →</button>
-      </header>
+    <div className="min-h-screen overflow-x-clip">
 
-      <main className="mx-auto max-w-240 px-8 pt-16 pb-24">
-        <h1 className="text-32 font-medium">Design decisions</h1>
-        <p className="mt-3 max-w-180 text-16 text-ink-2">The main parts of the case review tool: what each part does, why I designed it this way, and where the idea came from.</p>
+      <NotesHero />
 
-        <div className="mt-16 space-y-24">
+      <main className="mx-auto max-w-240 px-8 pt-24 pb-24 max-lg:px-5 max-lg:pt-16">
+        <div className="space-y-32 max-lg:space-y-20">
+          <Task />
+          <Approach />
+          <Research />
+          <UserFlow />
+        </div>
+
+        <div className="relative mt-32 flex items-start justify-between gap-8 max-lg:mt-20 max-lg:flex-col">
+          {/* the hero's studio at the hero's size (so its white light looks the same), mirrored to come in from the right edge */}
+          <div className="notes-cameo-glow pointer-events-none absolute top-1/2 right-[calc(50%-50vw)] -z-10 h-screen w-[85vw]" style={{ transform: 'translateY(-50%) scaleX(-1)' }}>
+            <AiBackdrop className="size-full" pace={0.15} />
+          </div>
+          <div>
+            <p className="text-13 text-muted">UX decisions</p>
+            <h2 className="mt-1 text-32 font-medium max-lg:text-24">Design decisions</h2>
+            <p className="mt-3 max-w-120 text-16 text-ink-2 max-lg:text-14">The main parts of the case review tool: what each part does and why I designed it this way.</p>
+          </div>
+          <AiCameo />
+        </div>
+
+        <div className="mt-16 space-y-24 max-lg:mt-10 max-lg:space-y-16">
           {notes.map((n, i) => (
             <section key={n.title}>
               {n.group && (
-                <div className="mb-16 rounded-8 bg-panel p-8">
-                  <h2 className="text-24 font-medium">{n.group.title}</h2>
-                  <div className="mt-3 max-w-180 space-y-3 text-16 text-ink-2">{n.group.text}</div>
+                <div className="mb-16 rounded-8 bg-panel p-8 max-lg:mb-10 max-lg:p-5">
+                  {n.group.tag && <Tag>{n.group.tag}</Tag>}
+                  <h2 className={cx('text-24 font-medium max-lg:text-20', n.group.tag && 'mt-3')}>{n.group.title}</h2>
+                  <div className="mt-3 max-w-180 space-y-3 text-16 text-ink-2 max-lg:text-14">{n.group.text}</div>
+                  {n.group.ways && (
+                    <ol className="mt-8 grid grid-cols-4 gap-4 max-lg:mt-6 max-lg:grid-cols-1 max-lg:gap-3">
+                      {n.group.ways.map((w, k) => (
+                        <li key={w.title} className="rounded-[16px] border border-[#e2d9f8] bg-canvas p-5 shadow-sm">
+                          <span className="tnum block text-[44px] leading-none font-medium text-[#7a5fd0]">{k + 1}</span>
+                          <p className="mt-5 text-16 font-medium">{w.title}</p>
+                          <p className="mt-2 text-13 text-ink-2">{w.text}</p>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
                 </div>
               )}
-              <p className="tnum text-13 text-muted">{String(i + 1).padStart(2, '0')}</p>
-              <h2 className="mt-1 text-24 font-medium">{n.title}</h2>
+              <p className="tnum flex items-center gap-2 text-13 text-muted">{String(i + 1).padStart(2, '0')}{n.tag && <Tag>{n.tag}</Tag>}</p>
+              <h2 className="mt-1 text-24 font-medium max-lg:text-20">{n.title}</h2>
               <figure className="mt-6 overflow-hidden rounded-8 border border-line">
                 {n.media.type === 'video' ? (
                   <video src={media(n.media.file)} aria-label={n.media.alt} autoPlay muted loop playsInline className="block w-full" />
@@ -158,8 +181,8 @@ export function Notes() {
                   <img src={media(n.media.file)} alt={n.media.alt} className="block w-full" />
                 )}
               </figure>
-              <dl className={cx('mt-8 grid gap-8 text-14', n.idea ? 'grid-cols-3' : 'grid-cols-2')}>
-                {([['What it does', n.what], ['Why', n.why], ['Idea from', n.idea]] as [string, ReactNode][]).filter(([, body]) => body).map(([label, body]) => (
+              <dl className="mt-8 grid grid-cols-2 gap-8 text-14 max-lg:mt-6 max-lg:grid-cols-1 max-lg:gap-6">
+                {([['What it does', n.what], ['Why', n.why]] as [string, ReactNode][]).map(([label, body]) => (
                   <div key={label as string}>
                     <dt className="text-13 font-medium">{label}</dt>
                     <dd className="mt-2 space-y-3 text-ink-2">{body}</dd>
@@ -169,6 +192,10 @@ export function Notes() {
             </section>
           ))}
         </div>
+
+        <div className="mt-32 max-lg:mt-20"><Adaptive /></div>
+        <div className="mt-32 max-lg:mt-20"><Deliverables /></div>
+        <Closing />
       </main>
     </div>
   )
