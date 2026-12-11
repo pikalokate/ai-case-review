@@ -42,7 +42,7 @@ export function DecisionBar({ c }: { c: Case }) {
   const changed = fresh && fresh.before.suggested !== c.suggested
   if (c.status === 'in_review' && !canDecide(c))
     return (
-      <div className="mt-6 flex items-center gap-4">
+      <div className="mt-6 flex items-center gap-4 max-lg:flex-col max-lg:items-start max-lg:gap-3">
         <p className="flex items-center gap-2 text-14"><Lock className="size-4 text-muted" />{c.assignee} is reviewing this case. Decisions are locked so two people don't act on it.</p>
         <Button size="lg" onClick={() => notice(`Request sent. ${c.assignee} will get a message.`)}>Ask to take over</Button>
       </div>
@@ -67,7 +67,8 @@ export function DecisionBar({ c }: { c: Case }) {
         </span>
         <AiRating c={c} part="suggestion" />
       </div>
-      <div className="mt-3 flex items-center gap-3">
+      {/* Phones: the four actions sit in a bar fixed to the bottom of the screen. */}
+      <div className="mt-3 flex items-center gap-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:mt-0 max-lg:grid max-lg:grid-cols-2 max-lg:gap-2 max-lg:border-t max-lg:border-line max-lg:bg-white max-lg:px-4 max-lg:pt-3 max-lg:pb-[max(12px,env(safe-area-inset-bottom))]">
         {actions.map((a) => (
           <Button key={a.key} size="lg" variant={a.key === c.suggested ? 'primary' : 'secondary'} onClick={() => go(`/case/${c.id}?panel=${a.key}`)} title={a.key === c.suggested ? 'Suggested by Risk AI' : undefined}>
             {a.key === c.suggested && <AiSparkle light className="size-4" />}
@@ -75,7 +76,7 @@ export function DecisionBar({ c }: { c: Case }) {
           </Button>
         ))}
         {c.status === 'in_review' && (
-          <button onClick={() => { release(c.id); go('/queue?view=open') }} className="ml-auto text-muted hover:text-ink" title="Put the case back in the queue for someone else">
+          <button onClick={() => { release(c.id); go('/queue?view=open') }} className="ml-auto text-muted hover:text-ink max-lg:col-span-2 max-lg:mx-auto max-lg:text-12" title="Put the case back in the queue for someone else">
             Release case
           </button>
         )}
@@ -88,9 +89,9 @@ export function Block({ title, aside, children, className, ai }: { title?: React
   return (
     <section className={cx('rounded-8', ai ? 'ai-panel p-4' : 'bg-panel p-5', className)}>
       {title && (
-        <div className={cx('flex items-center gap-2', ai ? 'mb-2' : 'mb-3')}>
+        <div className={cx('flex items-center gap-2 max-lg:flex-wrap', ai ? 'mb-2' : 'mb-3')}>
           <h2 className="text-14 font-medium">{title}</h2>
-          {aside && <span className="ml-auto text-12 text-muted">{aside}</span>}
+          {aside && <span className="ml-auto text-12 text-muted max-lg:ml-0 max-lg:basis-full">{aside}</span>}
         </div>
       )}
       {children}
@@ -103,7 +104,7 @@ export function DecisionDrawer({ c, panel }: { c: Case; panel: Action | null }) 
   return (
     <>
       <div className="fixed inset-0 z-30 animate-fade-in bg-overlay" onClick={() => go(`/case/${c.id}`)} />
-      <aside className="fixed top-0 right-0 bottom-0 z-40 w-110 border-l border-line bg-white shadow-lg">
+      <aside className="fixed top-0 right-0 bottom-0 z-40 w-110 border-l border-line bg-white shadow-lg max-lg:top-auto max-lg:h-[88dvh] max-lg:w-full max-lg:animate-sheet-up max-lg:rounded-t-8 max-lg:border-t max-lg:border-l-0">
         <DecisionForm key={panel} c={c} action={panel} />
       </aside>
     </>

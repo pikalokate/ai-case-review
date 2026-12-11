@@ -12,7 +12,7 @@ export function Button({ variant = 'secondary', size = 'md', className, ...p }: 
       {...p}
       className={cx(
         'inline-flex items-center justify-center gap-2 rounded-8 font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-40',
-        size === 'sm' ? 'h-7 px-3 text-12' : size === 'lg' ? 'h-10 px-4 text-14' : 'h-8 px-3 text-13',
+        size === 'sm' ? 'h-7 px-3 text-12' : size === 'lg' ? 'h-10 px-4 text-14' : 'h-8 px-3 text-14',
         variant === 'primary' && 'bg-ink text-white hover:bg-black',
         variant === 'danger' && 'bg-risk-high text-white hover:bg-risk-high-hover',
         variant === 'secondary' && 'border border-line-strong bg-white text-ink shadow-sm hover:border-faint',
@@ -23,7 +23,7 @@ export function Button({ variant = 'secondary', size = 'md', className, ...p }: 
   )
 }
 
-const avatarSize = { xs: 'size-5 text-10', sm: 'size-6 text-12', lg: 'size-12 text-16' }
+const avatarSize = { xs: 'size-5 text-12', sm: 'size-6 text-12', lg: 'size-12 text-16' }
 
 // One soft colour per teammate, so people are easy to tell apart. Teams and customers stay grey.
 const personTone = ['bg-person-1-bg text-person-1', 'bg-person-2-bg text-person-2', 'bg-person-3-bg text-person-3', 'bg-person-4-bg text-person-4']
@@ -64,7 +64,7 @@ export function RiskBars({ risk, size = 'sm' }: { risk: number; size?: 'sm' | 'm
   return (
     <svg viewBox="0 0 12 12" className={size === 'lg' ? 'size-5' : size === 'md' ? 'size-4' : 'size-3'} fill="currentColor" aria-hidden>
       {[4, 8, 12].map((h, i) => (
-        <rect key={h} x={i * 4 + 1} y={12 - h} width="2" height={h} opacity={i < n ? 1 : 0.35} />
+        <rect key={h} x={i * 4 + 1} y={12 - h} width="2" height={h} rx="1" opacity={i < n ? 1 : 0.35} />
       ))}
     </svg>
   )
@@ -137,7 +137,7 @@ export function AssigneePicker({ who, onChange, disabled }: { who?: string; onCh
           <span role="menu" className="absolute top-9 right-0 z-20 block w-56 animate-fade-in rounded-8 border border-line bg-white p-1 shadow-md">
             <span className="block px-2 py-1 text-12 text-muted">Assign to</span>
             {options.map((o) => (
-              <button key={o ?? 'none'} onClick={() => { onChange(o); setOpen(false) }} className="flex h-8 w-full items-center gap-2 rounded-4 px-2 text-left text-13 hover:bg-hover">
+              <button key={o ?? 'none'} onClick={() => { onChange(o); setOpen(false) }} className="flex h-8 w-full items-center gap-2 rounded-4 px-2 text-left text-14 hover:bg-hover">
                 <Assignee who={o ?? undefined} />
                 {o === ME.name && <span className="text-muted">(you)</span>}
                 {(o ?? undefined) === who && <Check className="ml-auto size-4" />}

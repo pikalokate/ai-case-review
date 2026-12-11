@@ -95,8 +95,8 @@ void main() {
   gl_FragColor = vec4(min(col, vec3(1.0)), 1.0);
 }`
 
-/** `settled` (0 full page … 1 settled in the band) lets the studio calm down once the page has opened. */
-export function AiBackdrop({ className, settled }: { className?: string; settled?: RefObject<number> }) {
+/** `settled` (0 full page … 1 settled in the band) lets the studio calm down once the page has opened. `pace` slows the whole studio (1 = normal). */
+export function AiBackdrop({ className, settled, pace: slow = 1 }: { className?: string; settled?: RefObject<number>; pace?: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -142,10 +142,10 @@ export function AiBackdrop({ className, settled }: { className?: string; settled
       last = now
       // ease the pace toward its target, so slowing down never looks like a jump
       pace += (SPEED * (1 - (1 - CALM) * (settled?.current ?? 0)) - pace) * (1 - Math.exp(-dt * 1.5))
-      clock += dt * pace
+      clock += dt * pace * slow
       const c = clock
       // the camera keeps turning, but at a changing pace; several slow waves that never line up, so the flight doesn't repeat
-      yaw += (0.35 + 0.25 * Math.sin(c * 0.23)) * dt * pace
+      yaw += (0.35 + 0.25 * Math.sin(c * 0.23)) * dt * pace * slow
       const w = Math.min(1, clock / 1.5)
       const pitch = -0.3 + w * (-0.27 + 0.1 * Math.sin(c * 0.62 - 0.216) + 0.06 * Math.sin(c * 1.37 + 1) + 0.3)
       const dist = 9.2 + w * (15 + 4 * Math.sin(c * 0.48 - Math.PI / 2) + 2 * Math.sin(c * 1.09 + 2) - 9.2)
@@ -164,7 +164,7 @@ export function AiBackdrop({ className, settled }: { className?: string; settled
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
-  }, [settled])
+  }, [settled, slow])
 
   return <canvas ref={ref} aria-hidden="true" className={className} />
 }

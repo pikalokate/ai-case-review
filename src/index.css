@@ -109,6 +109,8 @@
   --animate-fade-in: fade-in 120ms ease-out;
   --animate-panel-in: panel-in 180ms ease-out;
   --animate-toast-in: toast-in 180ms ease-out;
+  --animate-sheet-in: sheet-in 220ms ease-out;
+  --animate-sheet-up: sheet-up 220ms ease-out;
   --animate-ai-pop: ai-pop 200ms ease-out;
   --animate-ai-flash: ai-flash 2000ms ease-out;
   --animate-ai-dot: ai-dot 1000ms ease-in-out infinite;
@@ -119,6 +121,12 @@
 
   @keyframes fade-in {
     from { opacity: 0; }
+  }
+  @keyframes sheet-in {
+    from { transform: translateX(-100%); }
+  }
+  @keyframes sheet-up {
+    from { transform: translateY(100%); }
   }
   @keyframes panel-in {
     from { opacity: 0; transform: translateX(16px); }
@@ -296,11 +304,69 @@ html {
 }
 
 body {
-  min-width: 1280px;
-  font-size: var(--text-13);
-  line-height: var(--text-13--line-height);
+  font-size: var(--text-14);
+  line-height: var(--text-14--line-height);
+}
+
+/* Desktop keeps its fixed width; phones (below lg) get their own layout. */
+@media (width >= 64rem) {
+  body {
+    min-width: 1280px;
+  }
 }
 
 .tnum {
   font-variant-numeric: tabular-nums;
+}
+
+/* Design decisions hero: the studio is grey in the top-left corner and fades into white with a soft, wavy edge. */
+.notes-hero-glow {
+  -webkit-mask-image: radial-gradient(ellipse 85% 80% at 0% 0%, #000 0%, #000 35%, rgb(0 0 0 / 0.6) 60%, transparent 90%);
+  mask-image: radial-gradient(ellipse 85% 80% at 0% 0%, #000 0%, #000 35%, rgb(0 0 0 / 0.6) 60%, transparent 90%);
+  filter: blur(2px);
+}
+
+/* Story blocks: problem cards and the AI lane share a soft studio tint. */
+.notes-card {
+  background: linear-gradient(160deg, #f4f4f6 0%, #faf8f7 60%, #fdf3ee 100%);
+}
+.notes-lane-ai {
+  background: linear-gradient(100deg, #efeff2 0%, #f6f3f6 55%, #fbefe8 100%);
+}
+
+/* Behind the Risk AI note: the hero's studio and fade, but only a lower band of it shows. */
+.notes-cameo-glow {
+  -webkit-mask-image: radial-gradient(ellipse 80% 32% at 0% 50%, #000 0%, #000 30%, rgb(0 0 0 / 0.55) 60%, transparent 100%);
+  mask-image: radial-gradient(ellipse 80% 32% at 0% 50%, #000 0%, #000 30%, rgb(0 0 0 / 0.55) 60%, transparent 100%);
+  filter: blur(2px);
+  opacity: 0.6;
+}
+
+
+/* The violet cursor wanders around, lands on "Open prototype", clicks, and flies off again. */
+.notes-fly {
+  animation: notes-fly 8s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+@keyframes notes-fly {
+  0% { translate: -190px -70px; scale: 1; }
+  18% { translate: 150px -50px; }
+  34% { translate: 210px 60px; }
+  50% { translate: -120px 70px; }
+  64% { translate: 4px 2px; scale: 1; }
+  67% { translate: 4px 2px; scale: 0.8; }
+  70% { translate: 4px 2px; scale: 1; }
+  78% { translate: 4px 2px; }
+  100% { translate: -190px -70px; }
+}
+.notes-pressed {
+  animation: notes-press 8s ease-out infinite;
+}
+@keyframes notes-press {
+  0%, 66% { scale: 1; box-shadow: 0 0 0 0 rgb(139 111 214 / 0); }
+  67.5% { scale: 0.96; box-shadow: 0 0 0 4px rgb(139 111 214 / 0.35); }
+  76% { scale: 1; box-shadow: 0 0 0 10px rgb(139 111 214 / 0); }
+  100% { scale: 1; box-shadow: 0 0 0 0 rgb(139 111 214 / 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notes-fly, .notes-pressed { animation: none; }
 }

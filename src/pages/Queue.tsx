@@ -54,31 +54,31 @@ export function Queue({ route }: { route: Route }) {
   }
 
   return (
-    <div className="px-8 pt-7 pb-16">
+    <div className="px-8 pt-7 pb-16 max-lg:px-4 max-lg:pt-5">
       <div className="flex items-end justify-between">
         <h1 className="text-24 font-medium">{mine ? 'Assigned to me' : 'Cases'}</h1>
-        <span className="flex items-center gap-2 text-12 text-muted" title="Urgent first, then risk score, then time left to the target">
+        <span className="flex items-center gap-2 text-12 text-muted max-lg:hidden" title="Urgent first, then risk score, then time left to the target">
           <ArrowDownWideNarrow className="size-4" />
           Sorted by priority
         </span>
       </div>
 
       {/* Status cards: one table, filtered by status. */}
-      <div className="mt-5 grid grid-cols-4 gap-3">
+      <div className="mt-5 grid grid-cols-4 gap-3 max-lg:mt-4 max-lg:grid-cols-2 max-lg:gap-2">
         {Object.entries(views).map(([k, v]) => (
-          <button key={k} onClick={() => go(`/queue?view=${k}${mine ? '&mine=1' : ''}`)} className={cx('flex h-12 items-center gap-3 rounded-8 border px-2 text-left transition-colors', k === viewKey ? 'border-ink' : 'border-line-strong hover:border-faint')}>
-            <span className="flex size-8 items-center justify-center rounded-4 bg-panel">{v.icon}</span>
-            <span className="text-14 text-ink-2">{v.title}</span>
-            <span className="tnum text-14 font-medium">{cases.filter((c) => v.filter(c) && (!mine || c.assignee === ME.name)).length}</span>
+          <button key={k} onClick={() => go(`/queue?view=${k}${mine ? '&mine=1' : ''}`)} className={cx('flex h-12 items-center gap-3 rounded-8 border px-2 text-left transition-colors max-lg:h-10 max-lg:gap-2 max-lg:px-2', k === viewKey ? 'border-ink' : 'border-line-strong hover:border-faint')}>
+            <span className="flex size-8 items-center justify-center rounded-4 bg-panel max-lg:size-7 max-lg:[&>svg]:size-3.5">{v.icon}</span>
+            <span className="text-14 text-ink-2 max-lg:text-14">{v.title}</span>
+            <span className="tnum text-14 font-medium max-lg:text-14">{cases.filter((c) => v.filter(c) && (!mine || c.assignee === ME.name)).length}</span>
           </button>
         ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-4 gap-3">
+      <div className="mt-4 grid grid-cols-4 gap-3 max-lg:mt-3 max-lg:grid-cols-1 max-lg:gap-2">
         <FiltersMenu groups={groups} picked={picked} onChange={setPicked} />
-        <label className="col-span-3 flex h-9 items-center gap-2 rounded-8 border border-line-strong bg-white px-3 focus-within:border-ink">
+        <label className="col-span-3 flex h-9 max-lg:col-span-1 items-center gap-2 rounded-8 border border-line-strong bg-white px-3 focus-within:border-ink">
           <Search className="size-4 text-muted" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search case or customer" className="w-full bg-transparent text-13 outline-none placeholder:text-faint" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search case or customer" className="w-full bg-transparent text-14 outline-none placeholder:text-faint" />
           {q && <X className="size-4 cursor-pointer text-muted" onClick={() => setQ('')} />}
         </label>
       </div>
@@ -95,7 +95,7 @@ export function Queue({ route }: { route: Route }) {
         </div>
       )}
 
-      <div className="mt-4 grid h-10 grid-queue items-center rounded-8 bg-panel px-4 text-12 text-muted">
+      <div className="mt-4 grid h-10 grid-queue items-center rounded-8 bg-panel px-4 text-12 text-muted max-lg:hidden">
         <span />
         <span>Case</span>
         <span>Customer</span>
@@ -112,7 +112,7 @@ export function Queue({ route }: { route: Route }) {
       ) : rows.length === 0 ? (
         <Empty text={filtered ? 'No cases match these filters.' : view.empty} caughtUp={!filtered && viewKey === 'open'} />
       ) : (
-        rows.map((c) => <Row key={c.id} c={c} onOpen={open} />)
+        <div className="max-lg:mt-3 max-lg:border-t max-lg:border-line">{rows.map((c) => <Row key={c.id} c={c} onOpen={open} />)}</div>
       )}
     </div>
   )
@@ -147,7 +147,8 @@ function TimeLeft({ c }: { c: Case }) {
 function Row({ c, onOpen }: { c: Case; onOpen: (c: Case) => void }) {
   const { assign } = useStore()
   return (
-    <div role="button" tabIndex={0} onClick={() => onOpen(c)} onKeyDown={(e) => e.key === 'Enter' && onOpen(c)} className="grid h-12 w-full cursor-pointer grid-queue items-center border-b border-line px-4 text-left text-14 transition-colors hover:bg-subtle">
+    <>
+    <div role="button" tabIndex={0} onClick={() => onOpen(c)} onKeyDown={(e) => e.key === 'Enter' && onOpen(c)} className="grid h-12 w-full cursor-pointer grid-queue items-center border-b border-line px-4 text-left text-14 transition-colors hover:bg-subtle max-lg:hidden">
       <PriorityDot c={c} />
       <span className="tnum text-muted">{c.id}</span>
       <span className="truncate">{c.user.name}</span>
@@ -158,6 +159,25 @@ function Row({ c, onOpen }: { c: Case; onOpen: (c: Case) => void }) {
       <span className="pl-4"><TimeLeft c={c} /></span>
       <AssigneePicker who={c.assignee} disabled={!isOpen(c.status)} onChange={(who) => assign(c.id, who)} />
     </div>
+    {/* Phones: the same row as a compact card. */}
+    <div role="button" tabIndex={0} onClick={() => onOpen(c)} onKeyDown={(e) => e.key === 'Enter' && onOpen(c)} className="cursor-pointer space-y-2 border-b border-line py-3 text-left text-14 active:bg-subtle lg:hidden">
+      <div className="flex items-center gap-2">
+        {isUrgent(c) && <span aria-label="Urgent" className="size-2 shrink-0 rounded-full bg-risk-high" />}
+        <span className="tnum text-muted">{c.id}</span>
+        <span className="min-w-0 flex-1 truncate font-medium">{c.user.name}</span>
+        <span className="tnum">{eur(c.amountAtRisk)}</span>
+      </div>
+      <div className="flex items-center gap-3">
+        <StatusLabel status={c.status} />
+        <RiskBadge risk={c.risk} />
+        <span className="ml-auto text-14"><TimeLeft c={c} /></span>
+      </div>
+      <div className="flex items-center gap-3 text-14">
+        <span className="min-w-0 flex-1 truncate text-ink-2">{c.reason}</span>
+        <span className="flex h-5 max-w-36 shrink-0 items-center justify-end"><AssigneePicker who={c.assignee} disabled={!isOpen(c.status)} onChange={(who) => assign(c.id, who)} /></span>
+      </div>
+    </div>
+    </>
   )
 }
 
@@ -178,7 +198,7 @@ function FiltersMenu({ groups, picked, onChange }: { groups: FilterGroup[]; pick
   const toggle = (k: FilterKey, v: string) => onChange({ ...picked, [k]: picked[k].includes(v) ? picked[k].filter((x) => x !== v) : [...picked[k], v] })
   return (
     <div className="relative">
-      <button onClick={() => toggleMenu(!open)} className={cx('relative z-20 flex h-9 w-full items-center gap-2 rounded-8 border bg-white px-3 text-left text-13', open ? 'border-faint' : 'border-line-strong hover:border-faint')}>
+      <button onClick={() => toggleMenu(!open)} className={cx('relative z-20 flex h-9 w-full items-center gap-2 rounded-8 border bg-white px-3 text-left text-14', open ? 'border-faint' : 'border-line-strong hover:border-faint')}>
         <ListFilter className="size-4 text-muted" />
         <span className="flex-1">Filters</span>
         <Plus className={cx('size-4 text-muted transition-transform', open && 'rotate-45')} />
@@ -192,7 +212,7 @@ function FiltersMenu({ groups, picked, onChange }: { groups: FilterGroup[]; pick
               const n = picked[g.key].length
               return (
                 <div key={g.key} className="border-b border-line last:border-0">
-                  <button onClick={() => setSection(isOpen ? null : g.key)} className="flex h-10 w-full items-center gap-2 px-3 text-left text-13 hover:bg-subtle">
+                  <button onClick={() => setSection(isOpen ? null : g.key)} className="flex h-10 w-full items-center gap-2 px-3 text-left text-14 hover:bg-subtle">
                     <span className="font-medium">{g.label}</span>
                     {n > 0 && <span className="text-muted">{n} selected</span>}
                     <ChevronDown className={cx('ml-auto size-4 text-muted transition-transform', isOpen && 'rotate-180')} />
@@ -203,7 +223,7 @@ function FiltersMenu({ groups, picked, onChange }: { groups: FilterGroup[]; pick
                       {g.options.map((o) => {
                         const on = picked[g.key].includes(o)
                         return (
-                          <button key={o} onClick={() => toggle(g.key, o)} className="flex h-8 w-full items-center gap-2 rounded-8 px-2 text-left text-13 hover:bg-hover">
+                          <button key={o} onClick={() => toggle(g.key, o)} className="flex h-8 w-full items-center gap-2 rounded-8 px-2 text-left text-14 hover:bg-hover">
                             <span className={cx('flex size-4 shrink-0 items-center justify-center rounded-4 border', on ? 'border-ink bg-ink text-white' : 'border-line-strong bg-white')}>
                               {on && <Check className="size-3" strokeWidth={3} />}
                             </span>

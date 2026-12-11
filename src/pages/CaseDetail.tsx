@@ -42,7 +42,7 @@ export function CaseDetail({ route }: { route: Route }) {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-header px-8 backdrop-blur">
+      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-header px-8 backdrop-blur max-lg:top-14 max-lg:h-12 max-lg:px-4">
         <button onClick={() => go(`/queue?view=${group.key}`)} className="flex items-center gap-2 text-muted hover:text-ink">
           <ArrowLeft className="size-4" />
           Cases
@@ -56,13 +56,13 @@ export function CaseDetail({ route }: { route: Route }) {
         </div>
       </header>
 
-      <div className="grid grid-case items-start px-8 pt-8 pb-20">
+      <div className="grid grid-case items-start px-8 pt-8 pb-20 max-lg:grid-cols-1 max-lg:px-4 max-lg:pt-5 max-lg:pb-40">
         <div className="min-w-0">
         <div className="flex items-center gap-4">
           <Avatar initials={c.user.initials} size="lg" />
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-3">
-              <h1 className="text-24 font-medium">{c.user.name}</h1>
+              <h1 className="text-24 font-medium max-lg:text-20">{c.user.name}</h1>
             </div>
             <p className="text-14 text-ink-2">{c.reason}</p>
           </div>
@@ -70,9 +70,9 @@ export function CaseDetail({ route }: { route: Route }) {
 
         <DecisionBar c={c} />
 
-        <nav className="mt-8 flex gap-6 border-b border-line">
+        <nav className="mt-8 flex gap-6 border-b border-line max-lg:-mx-4 max-lg:mt-6 max-lg:overflow-x-auto max-lg:px-4 max-lg:[scrollbar-width:none]">
           {tabs.map(([k, label, n]) => (
-            <button key={k} onClick={() => go(`/case/${c.id}?tab=${k}`)} className={cx('-mb-px flex h-10 items-center gap-2 border-b text-14', tab === k ? 'border-ink font-medium text-ink' : 'border-transparent text-muted hover:text-ink')}>
+            <button key={k} onClick={() => go(`/case/${c.id}?tab=${k}`)} className={cx('-mb-px flex h-10 items-center gap-2 border-b text-14 max-lg:shrink-0 max-lg:whitespace-nowrap', tab === k ? 'border-ink font-medium text-ink' : 'border-transparent text-muted hover:text-ink')}>
               {label}
               {n !== undefined && <span className="tnum rounded-4 bg-panel px-1 text-12 font-normal text-muted">{n}</span>}
             </button>
@@ -104,8 +104,6 @@ function NavBtn({ children, onClick, disabled, label }: { children: ReactNode; o
 }
 
 
-// Only high risk is coloured; medium and low stay grey.
-const riskText = (r: number) => (r >= 80 ? 'text-risk-high' : 'text-risk-low')
 
 function Stats({ c }: { c: Case }) {
   const left = timeLeft(c)
@@ -115,21 +113,22 @@ function Stats({ c }: { c: Case }) {
   const fresh = freshCorrection(c)
   const scoreMoved = fresh && fresh.newRisk !== fresh.oldRisk
   const tiles: [string, ReactNode, ReactNode?, ReactNode?][] = [
-    ['Risk score', <span className="inline-flex items-center gap-2"><span className={riskText(c.risk)} title={`${riskLevel(c.risk)} risk`}><RiskBars risk={c.risk} size="lg" /></span>{risk}%</span>, undefined, why],
+    // Same rule as the table: icons stay neutral grey, only the number turns red.
+    ['Risk score', <span className="inline-flex items-center gap-2"><span className="text-muted" title={`${riskLevel(c.risk)} risk`}><RiskBars risk={c.risk} size="lg" /></span><span className={cx(c.risk >= 80 && 'text-risk-high')}>{risk}%</span></span>, undefined, why],
     ['AI confidence', <span className={cx('capitalize', c.confidence === 'low' && 'text-risk-mid')}>{c.confidence}</span>],
     ['At risk', eur(c.amountAtRisk)],
     isOpen(c.status)
-      ? ['Time left', <span className="inline-flex items-center gap-1"><Clock3 className={cx('size-5', timeIsShort(left) ? 'text-risk-high' : 'text-risk-low')} aria-label={timeIsShort(left) ? 'Less than 2 h left' : undefined} />{fmtMin(left)}</span>, `of ${fmtMin(c.slaMin)}`]
+      ? ['Time left', <span className="inline-flex items-center gap-1"><Clock3 className="size-5 text-muted" /><span className={cx(timeIsShort(left) && 'text-risk-high')} aria-label={timeIsShort(left) ? 'Less than 2 h left' : undefined}>{fmtMin(left)}</span></span>, `of ${fmtMin(c.slaMin)}`]
       : ['Decided', c.history[c.history.length - 1]?.time ?? '—'],
   ]
   return (
-    <div className="grid grid-cols-4 gap-3">
+    <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-lg:gap-2">
       {tiles.map(([label, value, sub, note]) => (
-        <div key={label + (label === 'Risk score' && scoreMoved ? `-${fresh.id}` : '')} className={cx('rounded-8 border border-line px-5 py-4', label === 'Risk score' && scoreMoved && 'animate-ai-flash')}>
+        <div key={label + (label === 'Risk score' && scoreMoved ? `-${fresh.id}` : '')} className={cx('rounded-8 border border-line px-5 py-4 max-lg:px-3 max-lg:py-3', label === 'Risk score' && scoreMoved && 'animate-ai-flash')}>
           <p className="text-12 text-muted">{label}</p>
-          <p className="tnum mt-1 text-24 font-medium">
+          <p className="tnum mt-1 text-24 font-medium whitespace-nowrap max-lg:text-20">
             {value}
-            {sub && <span className="ml-2 text-13 font-normal text-muted">{sub}</span>}
+            {sub && <span className="ml-2 text-14 font-normal text-muted">{sub}</span>}
           </p>
           {note && <p className="mt-1 animate-fade-in text-12 text-ink-2">{note}</p>}
         </div>
@@ -176,7 +175,7 @@ function AiReasoning(props: CorrectProps) {
   const fresh = freshCorrection(c)
   return (
     <Block ai title={<span className="flex items-center gap-1"><AiSparkle />Why the AI flagged this</span>} aside={<span className="flex items-center gap-3">{editable ? 'AI can be wrong. Click a line to correct it.' : 'AI can be wrong. Check the evidence.'}<AiRating c={c} part="summary" /></span>}>
-      <p className="max-w-195 text-16">
+      <p className="max-w-195 text-16 max-lg:text-14">
         {sentences.map((line, i) => (
           <span key={i}>
             <span
@@ -222,7 +221,7 @@ function Signals(props: CorrectProps) {
           const was = original(s.id)
           return (
             <li key={s.id} className={cx('group rounded-4 py-3', fresh?.newSignal?.id === s.id && 'animate-ai-flash')}>
-              <div className="grid grid-signal items-center gap-8">
+              <div className="grid grid-signal items-center gap-8 max-lg:grid-cols-1 max-lg:gap-2">
                 <div className="min-w-0">
                   <p className="flex items-center gap-2 text-14">
                     <span>{was && was.title !== s.title ? <Tracked from={was.title} to={s.title} /> : s.title}</span>
@@ -269,7 +268,8 @@ const isCard = (category: string) => !['Bank transfer', 'Deposit', 'Login'].incl
 function Transactions({ c }: { c: Case }) {
   const card = cardOf(c)
   return (
-    <table className="w-full table-fixed">
+    <div className="max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4">
+    <table className="w-full table-fixed max-lg:min-w-220">
       <colgroup>
         <col className="w-36" />
         <col />
@@ -320,6 +320,7 @@ function Transactions({ c }: { c: Case }) {
         ))}
       </tbody>
     </table>
+    </div>
   )
 }
 
@@ -383,7 +384,7 @@ function Cluster({ c }: { c: Case }) {
   return (
     <section>
       <SectionTitle aside={`First seen ${k.firstSeen}`}>Fraud cluster {k.id}</SectionTitle>
-      <div className="grid grid-cluster gap-10 border-t border-line pt-5">
+      <div className="grid grid-cluster gap-10 border-t border-line pt-5 max-lg:grid-cols-1 max-lg:gap-6">
         <div>
           <p className="tnum text-32 font-medium text-risk-high">{pct}%</p>
           <p className="mt-2 text-ink-2">{k.confirmed} of {k.accounts} accounts in this cluster were confirmed as fraud.</p>
@@ -442,11 +443,11 @@ function Details({ c }: { c: Case }) {
     ],
   ]
   return (
-    <aside className="self-stretch border-l border-line pl-8">
-      <div className="sticky top-20 space-y-6">
+    <aside className="self-stretch border-l border-line pl-8 max-lg:mt-10 max-lg:border-t max-lg:border-l-0 max-lg:pt-6 max-lg:pl-0">
+      <div className="sticky top-20 space-y-6 max-lg:static">
         {sections.map(([title, rows]) => (
           <section key={title}>
-            <h2 className="mb-2 text-13 text-muted">{title}</h2>
+            <h2 className="mb-2 text-14 text-muted">{title}</h2>
             <ul>
               {rows.map(([label, icon, value]) => (
                 <li key={label} title={label} className="flex h-8 items-center gap-3">

@@ -25,7 +25,7 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby="feedback-title" className="w-120 animate-ai-pop rounded-8 bg-white p-6 shadow-md">
+      <div role="dialog" aria-modal="true" aria-labelledby="feedback-title" className="w-120 animate-ai-pop rounded-8 bg-white p-6 shadow-md max-lg:w-[calc(100%-32px)]">
         {sent ? (
           <div className="flex animate-fade-in flex-col items-center py-4 text-center">
             <span className="relative flex size-12 items-center justify-center">

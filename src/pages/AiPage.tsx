@@ -31,11 +31,16 @@ const LOOP: (keyof typeof SHAPES)[] = ['eclipse', 'eclipse', 'peanut', 'eclipse'
 const HOLD = 1.6
 const FLOW = 3.4
 
-function makeFlow(): OrbShapeFn {
+// The page opens on the calm circle; the moving forms start after it.
+const shapeAt = (n: number) => (n === 0 ? 'round' : LOOP[(n - 1) % LOOP.length])
+
+/** `lead`: how far into its loop the flow starts (by default a quarter into the first change). */
+export function makeFlow(lead = HOLD + FLOW * 0.25): OrbShapeFn {
   const a = new Float32Array(64)
   const b = new Float32Array(64)
   const grab = (out: Float32Array) => (i: number, x: number, y: number, r: number, w: number) => out.set([x, y, r, w], i * 4)
-  const start = performance.now() / 1000
+  // the opening circle starts to move right away, already a quarter into its first change
+  const start = performance.now() / 1000 - lead
   return (t, _e, put) => {
     const now = performance.now() / 1000
     const cycle = HOLD + FLOW
@@ -47,8 +52,8 @@ function makeFlow(): OrbShapeFn {
     const e = 0.5 + 0.5 * Math.sin(now * 0.55)
     a.fill(0)
     b.fill(0)
-    SHAPES[LOOP[n % LOOP.length]](t, e, grab(a))
-    SHAPES[LOOP[(n + 1) % LOOP.length]](t, e, grab(b))
+    SHAPES[shapeAt(n)](t, e, grab(a))
+    SHAPES[shapeAt(n + 1)](t, e, grab(b))
     for (let i = 0; i < 16; i++) {
       const j = i * 4
       // a blob missing from one shape grows out of (or shrinks into) its place in the other
@@ -68,6 +73,19 @@ const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 const ease = (t: number) => t * t * (3 - 2 * t)
 
+// Phones (below lg) skip the scroll morph and show the settled layout straight away.
+const PHONE = '(width < 64rem)'
+function usePhone() {
+  const [phone, setPhone] = useState(() => window.matchMedia(PHONE).matches)
+  useEffect(() => {
+    const m = window.matchMedia(PHONE)
+    const on = () => setPhone(m.matches)
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [])
+  return phone
+}
+
 const ABOUT = [
   ['Scores the risk', 'Gives every flagged case a risk score and shows how sure it is.'],
   ['Explains each case', 'Reads the activity and writes a short summary in plain words.'],
@@ -85,9 +103,11 @@ export function AiPage() {
   const orb = useRef<HTMLDivElement>(null)
   const settled = useRef(0)
   const flow = useMemo(makeFlow, [])
+  const phone = usePhone()
   // Auto-scroll after a moment, unless the reviewer already scrolled or touched the page.
   useEffect(() => {
     window.scrollTo(0, 0)
+    if (phone) return
     let raf = 0
     let stopped = false
     const stop = () => { stopped = true; cancelAnimationFrame(raf) }
@@ -109,10 +129,16 @@ export function AiPage() {
       stop()
       events.forEach((e) => window.removeEventListener(e, stop))
     }
-  }, [])
+  }, [phone])
 
   const head = useRef<HTMLDivElement>(null)
   useEffect(() => {
+    if (phone) {
+      // drop the morph's inline styles, so the phone classes lay the page out
+      for (const r of [head, frame, title, desc, btn, orb]) r.current?.removeAttribute('style')
+      settled.current = 1
+      return
+    }
     let locked = false
     const draw = () => {
       const el = root.current
@@ -153,32 +179,32 @@ export function AiPage() {
     window.addEventListener('scroll', on, { passive: true })
     window.addEventListener('resize', on)
     return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', on); window.removeEventListener('resize', on) }
-  }, [])
+  }, [phone])
 
   return (
     <div ref={root} className="relative">
-      <div ref={head} className="pointer-events-none sticky top-0 h-screen">
-        <div ref={frame} className="ai-surface absolute top-0 left-0 flex items-center justify-center overflow-hidden">
+      <div ref={head} className="pointer-events-none sticky top-0 h-screen max-lg:static max-lg:h-auto max-lg:px-4 max-lg:pt-4">
+        <div ref={frame} className="ai-surface absolute top-0 left-0 flex items-center justify-center overflow-hidden max-lg:relative max-lg:h-60 max-lg:rounded-8">
           <AiBackdrop className="absolute inset-0 size-full" settled={settled} />
-          <div ref={orb} className="relative shrink-0"><MorphOrb shape={flow} colors={AI_ORB_COLORS} size={760} speed={0.7} glow={0.85} grain={0.12} /></div>
+          <div ref={orb} className="relative shrink-0 max-lg:scale-[0.32]"><MorphOrb shape={flow} colors={AI_ORB_COLORS} size={760} speed={0.7} glow={0.85} grain={0.12} /></div>
         </div>
-        <div ref={title} className="absolute top-0 left-0 text-32 font-medium">{AI_NAME}</div>
-        <p ref={desc} className="absolute top-0 left-0 w-[520px] text-14 text-ink-2" style={{ opacity: 0 }}>
+        <div ref={title} className="absolute top-0 left-0 text-32 font-medium max-lg:static max-lg:mt-6 max-lg:text-24">{AI_NAME}</div>
+        <p ref={desc} className="absolute top-0 left-0 w-[520px] text-14 text-ink-2 max-lg:static max-lg:mt-2 max-lg:w-auto" style={phone ? undefined : { opacity: 0 }}>
           The AI behind the platform. It scores the risk of every case, explains what it found and suggests a next step. You always make the final decision.
         </p>
-        <div ref={btn} className="pointer-events-auto absolute top-0 left-0">
+        <div ref={btn} className="pointer-events-auto absolute top-0 left-0 max-lg:static max-lg:mt-4">
           <Button variant="primary" size="lg" className="w-36" onClick={() => setFeedback(true)}>Give feedback</Button>
         </div>
       </div>
 
       {/* Exactly one screen of room below the hero, so the page stops scrolling once the band has settled and stays in view. */}
-      <section className="relative bg-canvas px-6 pt-8 pb-16" style={{ minHeight: `max(240px, calc(100vh - ${TITLE_Y + 144}px))` }}>
+      <section className="relative bg-canvas px-6 pt-8 pb-16 max-lg:px-4" style={phone ? undefined : { minHeight: `max(240px, calc(100vh - ${TITLE_Y + 144}px))` }}>
         <h2 className="mb-4 text-16 font-medium">What it does</h2>
         <div className="grid max-w-3xl divide-y divide-line border-y border-line">
           {ABOUT.map(([t, d]) => (
             <div key={t} className="py-4">
               <p className="text-14 font-medium">{t}</p>
-              <p className="text-13 text-ink-2">{d}</p>
+              <p className="text-14 text-ink-2">{d}</p>
             </div>
           ))}
         </div>
