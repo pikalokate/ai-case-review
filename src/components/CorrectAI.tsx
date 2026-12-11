@@ -92,7 +92,7 @@ function Thinking() {
       <span className="flex gap-1">
         {[0, 1, 2].map((k) => <span key={k} className="size-1 animate-ai-dot rounded-full bg-muted" style={{ animationDelay: `${k * 150}ms` }} />)}
       </span>
-      <span key={i} className="ai-shimmer animate-fade-in text-13">{STEPS[i]}…</span>
+      <span key={i} className="ai-shimmer animate-fade-in text-14">{STEPS[i]}…</span>
     </div>
   )
 }

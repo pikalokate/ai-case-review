@@ -56,7 +56,7 @@ export function AiRating({ c, part }: { c: Case; part: 'suggestion' | 'summary' 
       </button>
 
       {asking && (
-        <div ref={box} role="dialog" aria-label="What was the issue?" className="absolute top-full right-0 z-40 mt-2 w-90 animate-ai-pop rounded-8 border border-line bg-white p-4 text-left text-13 font-normal shadow-md">
+        <div ref={box} role="dialog" aria-label="What was the issue?" className="absolute top-full right-0 z-40 mt-2 w-90 animate-ai-pop rounded-8 border border-line bg-white p-4 text-left text-14 font-normal shadow-md">
           <div className="flex items-center gap-2">
             <AiAvatar size="sm" />
             <p className="flex-1 text-14 font-medium text-ink">What was the issue?</p>
