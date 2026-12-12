@@ -102,7 +102,7 @@ export function NotesHero() {
                 </div>
               </div>
               <div className="mt-3 flex gap-1.5 max-lg:mt-2 max-lg:gap-1">
-                {['Approve', 'Escalate', 'Confirm fraud'].map((b, i) => {
+                {['Mark as safe', 'Send to specialist', 'Confirm fraud'].map((b, i) => {
                   const picked = i === 2 && step >= CLICK
                   return (
                     <span key={b} className={cx('relative flex items-center rounded-8 border px-2 py-1 text-12 whitespace-nowrap transition-colors duration-200 max-lg:py-0.5', picked ? 'border-ink bg-ink text-canvas' : 'border-line bg-canvas text-ink-2')}>

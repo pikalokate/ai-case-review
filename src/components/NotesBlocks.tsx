@@ -256,9 +256,9 @@ export function UserFlow() {
 
 // Clickable areas of the prototype, placed in % of the Cases screenshot (1440 × 900).
 const HOTSPOTS = [
-  { n: 1, name: 'Notifications', text: 'New urgent cases, replies and cases given to me, as one inbox.', box: [0.8, 6.9, 14.4, 3.4] },
-  { n: 2, name: 'Cases', text: 'All cases for the team: open a case, assign it, filter and decide.', box: [0.8, 14.3, 14.4, 3.4] },
-  { n: 3, name: 'Assigned to me', text: 'Only my own cases, the ones I need to decide.', box: [0.8, 17.9, 14.4, 3.4] },
+  { n: 1, name: 'Cases', text: 'All cases for the team: open a case, assign it, filter and decide.', box: [0.8, 14.3, 14.4, 3.4] },
+  { n: 2, name: 'Assigned to me', text: 'Only my own cases, the ones I need to decide.', box: [0.8, 17.9, 14.4, 3.4] },
+  { n: 3, name: 'Case C003: start here', text: 'The main case. Open it to see what the AI found and make the decision.', box: [18.3, 26.2, 79.4, 5.3] },
   { n: 4, name: 'Risk AI', text: 'The AI page, where reviewers give feedback.', box: [0.8, 87.8, 14.4, 6.6] },
 ]
 
