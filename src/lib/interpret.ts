@@ -59,8 +59,21 @@ export function interpret(s: Signal, text: string): Reading | null {
   return null
 }
 
+// Where each suggestion starts on the 0–100 score. The team lead picks how careful Risk AI is on the AI page.
+export type AiMode = 'very-low' | 'low' | 'medium' | 'high' | 'very-high'
+export const BANDS: Record<AiMode, { request: number; escalate: number; reject: number }> = {
+  'very-low': { request: 55, escalate: 75, reject: 92 },
+  low: { request: 50, escalate: 70, reject: 90 },
+  medium: { request: 40, escalate: 60, reject: 85 },
+  high: { request: 30, escalate: 50, reject: 75 },
+  'very-high': { request: 20, escalate: 40, reject: 65 },
+}
+
 // The suggestion follows the score only when a correction moves it into another band.
-export const bandOf = (risk: number): 'reject' | 'escalate' | 'request' | 'approve' => (risk >= 85 ? 'reject' : risk >= 60 ? 'escalate' : risk >= 40 ? 'request' : 'approve')
+export const bandOf = (risk: number, mode: AiMode = 'medium'): 'reject' | 'escalate' | 'request' | 'approve' => {
+  const b = BANDS[mode]
+  return risk >= b.reject ? 'reject' : risk >= b.escalate ? 'escalate' : risk >= b.request ? 'request' : 'approve'
+}
 export const bandWhy = {
   reject: 'With your corrections the risk is high again, and the strongest signals still point to fraud.',
   escalate: 'Some signals are now explained by your corrections. A specialist should check the rest.',

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type Context, type ReactNode } from 'react'
-import { bandOf, bandWhy, interpret } from './interpret'
+import { bandOf, bandWhy, interpret, type AiMode } from './interpret'
 import { cases as initial, isOpen, ME, type Case, type Correction, type HistoryItem, type Status } from '../data/cases'
 
 // Hash routes keep every screen and state reachable by URL (works on GitHub Pages
@@ -28,11 +28,33 @@ export const go = (to: string) => {
   window.location.hash = to
 }
 
-export type Toast = { id: number; text: string; undo?: () => void }
+// success = something was done (green check); info = a neutral note.
+export type Toast = { id: number; text: string; tone?: 'success' | 'info'; undo?: () => void }
 
 type Decision = { status: Status; assignee?: string; note: string }
 
+// Risk AI settings for the whole team, changed by the team lead on the AI page. The AI never decides alone, so that one isn't a setting.
+export type AiSettings = {
+  mode: AiMode
+  suggestion: boolean
+  summary: boolean
+  rating: boolean
+  drafts: boolean
+  reason: boolean
+  reasonFrom: number
+  secondReview: boolean
+  autoClose: boolean
+  learnReviewed: boolean
+  manualDeploy: boolean
+}
+export const DEFAULT_SETTINGS: AiSettings = {
+  mode: 'medium', suggestion: true, summary: true, rating: true, drafts: true, reason: true, reasonFrom: 60, secondReview: true,
+  autoClose: false, learnReviewed: true, manualDeploy: true,
+}
+
 type Store = {
+  settings: AiSettings
+  setSettings: (s: AiSettings) => void
   cases: Case[]
   decide: (id: string, d: Decision) => void
   restore: (snapshot: Case) => void
@@ -44,7 +66,7 @@ type Store = {
   toast: Toast | null
   showToast: (t: Omit<Toast, 'id'>) => void
   hideToast: () => void
-  notice: (text: string) => void
+  notice: (text: string, tone?: Toast['tone']) => void
 }
 
 // Keep the same context across live reloads, so editing code doesn't blank the page.
@@ -54,6 +76,8 @@ if (import.meta.hot) import.meta.hot.data.ctx = Ctx
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [list, setList] = useState<Case[]>(initial)
   const [toast, setToast] = useState<Toast | null>(null)
+  const [settings, setSettings] = useState<AiSettings>(DEFAULT_SETTINGS)
+  const mode = settings.mode
 
   const decide = useCallback((id: string, d: Decision) => {
     setList((all) =>
@@ -119,8 +143,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const where = scope === 'lesson' ? 'Sent to the AI team as a lesson.' : 'Only this case.'
         const score = risk !== c.risk ? ` Risk ${c.risk} → ${risk}.` : ''
         // The suggestion follows the score when a correction moves it into another band; the decision always stays with the reviewer.
-        const band = bandOf(risk)
-        const moved = band !== bandOf(c.risk)
+        const band = bandOf(risk, mode)
+        const moved = band !== bandOf(c.risk, mode)
         return {
           ...c,
           signals,
@@ -133,7 +157,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       }),
     )
-  }, [])
+  }, [mode])
 
   // Thumbs up or down on an AI answer; a thumbs down can carry reasons and a note. Logged in the Case log.
   const rate = useCallback((id: string, part: string, rating: 'up' | 'down' | null, detail?: string) => {
@@ -166,9 +190,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const showToast = useCallback((t: Omit<Toast, 'id'>) => setToast({ ...t, id: Date.now() }), [])
   const hideToast = useCallback(() => setToast(null), [])
-  const notice = useCallback((text: string) => setToast({ id: Date.now(), text }), [])
+  const notice = useCallback((text: string, tone: Toast['tone'] = 'info') => setToast({ id: Date.now(), text, tone }), [])
 
-  return <Ctx.Provider value={{ cases: list, decide, restore, claim, correct, assign, release, rate, toast, showToast, hideToast, notice }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ settings, setSettings, cases: list, decide, restore, claim, correct, assign, release, rate, toast, showToast, hideToast, notice }}>{children}</Ctx.Provider>
 }
 
 export const useStore = () => {

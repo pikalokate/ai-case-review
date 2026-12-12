@@ -1,9 +1,11 @@
+import { FileText, Gauge, GraduationCap, Signpost, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AiBackdrop } from '../components/AiBackdrop'
 import { MorphOrb, ORB_SHAPE_FNS, type OrbShapeFn } from '../components/MorphOrb'
-import { Button } from '../components/ui'
+import { Button, cx } from '../components/ui'
 import { AI_NAME, AI_ORB_COLORS } from '../lib/ai'
 import { FeedbackModal } from '../components/FeedbackModal'
+import { AiSettings } from '../components/AiSettings'
 
 // The hero starts as the full page and, while scrolling, settles into a framed band at the top.
 const FRAME_TOP = 16
@@ -11,6 +13,8 @@ const FRAME_H = 320
 const SIDE = 16
 const PAD = 32
 const TITLE_Y = FRAME_TOP + FRAME_H + 32
+// Height of the settled top part (band, title, text): leaves the same 48px above "What it does" as between sections.
+const HEAD_H = TITLE_Y + 132
 
 
 // Only big, simple round forms: one circle, the dot with its arc, and a soft peanut where two circles stay joined.
@@ -67,7 +71,7 @@ export function makeFlow(lead = HOLD + FLOW * 0.25): OrbShapeFn {
 // The page opens as the full studio, then glides into its framed layout by itself.
 const AUTO_AFTER = 1200
 const AUTO_FOR = 1600
-const morphLength = () => Math.max(window.innerHeight - (TITLE_Y + 144), 240)
+const morphLength = () => Math.max(window.innerHeight - HEAD_H, 240)
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
@@ -86,11 +90,12 @@ function usePhone() {
   return phone
 }
 
-const ABOUT = [
-  ['Scores the risk', 'Gives every flagged case a risk score and shows how sure it is.'],
-  ['Explains each case', 'Reads the activity and writes a short summary in plain words.'],
-  ['Suggests a next step', 'Points to approve, reject, escalate or ask for more data, and says why.'],
-  ['Learns from corrections', 'Reviewer feedback goes to the AI team, who check it before the model changes.'],
+// Each point gets a violet line icon, the AI's colour.
+const ABOUT: [string, string, LucideIcon][] = [
+  ['Scores the risk', 'Gives every flagged case a risk score and shows how sure it is.', Gauge],
+  ['Explains each case', 'Reads the activity and writes a short summary in plain words.', FileText],
+  ['Suggests a next step', 'Points to approve, reject, escalate or ask for more data, and says why.', Signpost],
+  ['Learns from corrections', 'Reviewer feedback goes to the AI team, who check it before the model changes.', GraduationCap],
 ]
 
 export function AiPage() {
@@ -102,8 +107,17 @@ export function AiPage() {
   const desc = useRef<HTMLParagraphElement>(null)
   const orb = useRef<HTMLDivElement>(null)
   const settled = useRef(0)
+  const locked = useRef(false)
   const flow = useMemo(makeFlow, [])
   const phone = usePhone()
+  // Phones: the page opens as the full studio too, then shrinks into its band by itself (no scroll morph).
+  const [full, setFull] = useState(phone)
+  useEffect(() => {
+    if (!phone) return setFull(false)
+    setFull(true)
+    const t = setTimeout(() => setFull(false), AUTO_AFTER)
+    return () => clearTimeout(t)
+  }, [phone])
   // Auto-scroll after a moment, unless the reviewer already scrolled or touched the page.
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -118,6 +132,8 @@ export function AiPage() {
       const to = morphLength()
       const start = performance.now()
       const step = (now: number) => {
+        // once the band has locked, the page is already in place: one more scroll step would push it down
+        if (locked.current) return
         const k = clamp01((now - start) / AUTO_FOR)
         window.scrollTo(0, to * (0.5 - 0.5 * Math.cos(Math.PI * k))) // gentle sine ease, no sudden start or stop
         if (k < 1 && !stopped) raf = requestAnimationFrame(step)
@@ -139,7 +155,6 @@ export function AiPage() {
       settled.current = 1
       return
     }
-    let locked = false
     const draw = () => {
       const el = root.current
       if (!el || !frame.current || !title.current || !btn.current || !desc.current) return
@@ -148,14 +163,15 @@ export function AiPage() {
       const total = morphLength()
       // The big studio is only the entrance: once the page has settled into the band, it stays there.
       // The space above is removed and the scroll jumps back by the same amount, so nothing moves on screen.
-      if (!locked && window.scrollY >= total && head.current) {
-        locked = true
-        head.current.style.height = `${TITLE_Y + 144}px`
+      // The head keeps the height the section saw at that moment (vh - total), so the section doesn't shift either.
+      if (!locked.current && window.scrollY >= total && head.current) {
+        locked.current = true
+        head.current.style.height = `${vh - total}px`
         window.scrollTo(0, window.scrollY - total)
       }
       const y = window.scrollY
-      const p = locked ? 1 : ease(clamp01(y / total))
-      const away = locked ? y : Math.max(0, y - total)
+      const p = locked.current ? 1 : ease(clamp01(y / total))
+      const away = locked.current ? y : Math.max(0, y - total)
       settled.current = p
       const inset = lerp(0, SIDE, p)
       const top = lerp(0, FRAME_TOP, p)
@@ -169,7 +185,9 @@ export function AiPage() {
       const left = lerp(PAD + 8, SIDE + 8, p)
       const ty = lerp(PAD, TITLE_Y, p) - away
       title.current.style.transform = `translate3d(${left}px,${ty}px,0)`
-      desc.current.style.transform = `translate3d(${left}px,${TITLE_Y + 44 - away + (1 - p) * 8}px,0)`
+      // While it fades in, the text rides 48px above "What it does" as that section rises, so the gap never changes.
+      const descTop = locked.current ? TITLE_Y + 44 : Math.max(TITLE_Y + 44, vh - y - 48 - desc.current.offsetHeight)
+      desc.current.style.transform = `translate3d(${left}px,${descTop - away}px,0)`
       desc.current.style.opacity = String(clamp01((p - 0.85) / 0.15))
       btn.current.style.transform = `translate3d(${w - 8 - left - 148}px,${lerp(PAD, TITLE_Y, p) - away}px,0)`
     }
@@ -183,31 +201,32 @@ export function AiPage() {
 
   return (
     <div ref={root} className="relative">
-      <div ref={head} className="pointer-events-none sticky top-0 h-screen max-lg:static max-lg:h-auto max-lg:px-4 max-lg:pt-4">
-        <div ref={frame} className="ai-surface absolute top-0 left-0 flex items-center justify-center overflow-hidden max-lg:relative max-lg:h-60 max-lg:rounded-8">
+      <div ref={head} className={cx('pointer-events-none sticky top-0 h-screen max-lg:static max-lg:flex max-lg:h-auto max-lg:flex-wrap max-lg:items-center max-lg:phone-intro', full ? 'max-lg:p-0' : 'max-lg:px-4 max-lg:pt-4')}>
+        <div ref={frame} className={cx('ai-surface absolute top-0 left-0 flex items-center justify-center overflow-hidden max-lg:relative max-lg:w-full max-lg:phone-intro', full ? 'max-lg:h-phone-full max-lg:rounded-none' : 'max-lg:h-40 max-lg:rounded-8')}>
           <AiBackdrop className="absolute inset-0 size-full" settled={settled} />
-          <div ref={orb} className="relative shrink-0 max-lg:scale-[0.32]"><MorphOrb shape={flow} colors={AI_ORB_COLORS} size={760} speed={0.7} glow={0.85} grain={0.12} /></div>
+          <div ref={orb} className={cx('relative shrink-0 max-lg:phone-intro', full ? 'max-lg:scale-75' : 'max-lg:scale-20')}><MorphOrb shape={flow} colors={AI_ORB_COLORS} size={760} speed={0.7} glow={0.85} grain={0.12} /></div>
         </div>
-        <div ref={title} className="absolute top-0 left-0 text-32 font-medium max-lg:static max-lg:mt-6 max-lg:text-24">{AI_NAME}</div>
-        <p ref={desc} className="absolute top-0 left-0 w-[520px] text-14 text-ink-2 max-lg:static max-lg:mt-2 max-lg:w-auto" style={phone ? undefined : { opacity: 0 }}>
+        <div ref={title} className={cx('absolute top-0 left-0 text-32 font-medium max-lg:static max-lg:mt-4 max-lg:flex-1 max-lg:text-20 max-lg:phone-intro', full && 'max-lg:opacity-0')}>{AI_NAME}</div>
+        <p ref={desc} className={cx('absolute top-0 left-0 w-[520px] text-14 text-ink-2 max-lg:static max-lg:order-1 max-lg:mt-2 max-lg:w-full max-lg:phone-intro', full && 'max-lg:opacity-0')} style={phone ? undefined : { opacity: 0 }}>
           The AI behind the platform. It scores the risk of every case, explains what it found and suggests a next step. You always make the final decision.
         </p>
-        <div ref={btn} className="pointer-events-auto absolute top-0 left-0 max-lg:static max-lg:mt-4">
-          <Button variant="primary" size="lg" className="w-36" onClick={() => setFeedback(true)}>Give feedback</Button>
+        <div ref={btn} className={cx('pointer-events-auto absolute top-0 left-0 max-lg:static max-lg:mt-4 max-lg:phone-intro', full && 'max-lg:opacity-0')}>
+          <Button variant="primary" size="lg" className="w-36 max-lg:h-7 max-lg:w-auto max-lg:px-3 max-lg:text-12" onClick={() => setFeedback(true)}>Give feedback</Button>
         </div>
       </div>
 
       {/* Exactly one screen of room below the hero, so the page stops scrolling once the band has settled and stays in view. */}
-      <section className="relative bg-canvas px-6 pt-8 pb-16 max-lg:px-4" style={phone ? undefined : { minHeight: `max(240px, calc(100vh - ${TITLE_Y + 144}px))` }}>
-        <h2 className="mb-4 text-16 font-medium">What it does</h2>
+      <section className="relative bg-canvas px-6 pt-0 pb-16 max-lg:px-4 max-lg:pt-6" style={phone ? undefined : { minHeight: `max(240px, calc(100vh - ${HEAD_H}px))` }}>
+        <h2 className="mb-3 text-16 font-medium max-lg:mb-2 max-lg:text-18">What it does</h2>
         <div className="grid max-w-3xl divide-y divide-line border-y border-line">
-          {ABOUT.map(([t, d]) => (
-            <div key={t} className="py-4">
-              <p className="text-14 font-medium">{t}</p>
-              <p className="text-14 text-ink-2">{d}</p>
+          {ABOUT.map(([t, d, Icon]) => (
+            <div key={t} className="py-3 max-lg:py-2">
+              <p className="flex items-center gap-3 text-14 font-medium max-lg:gap-2"><Icon className="size-5 text-violet max-lg:size-4" />{t}</p>
+              <p className="pl-8 text-14 text-ink-2 max-lg:pl-6">{d}</p>
             </div>
           ))}
         </div>
+        <AiSettings />
       </section>
       {feedback && <FeedbackModal onClose={() => setFeedback(false)} />}
     </div>
