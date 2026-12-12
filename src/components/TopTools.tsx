@@ -1,8 +1,7 @@
 import { Bell, CornerDownLeft, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { go, useStore } from '../lib/store'
-import { useUnread } from '../lib/notifications'
+import { go, NOT_IN_PROTOTYPE, useStore } from '../lib/store'
 import { RiskBadge, StatusLabel, cx } from './ui'
 
 // Search next to the logo in the sidebar, and the notifications bell in the phone top bar.
@@ -11,7 +10,7 @@ const iconBtn = 'relative flex size-7 items-center justify-center rounded-8 text
 
 export function TopTools({ big }: { big?: boolean }) {
   const [open, setOpen] = useState(false)
-  const unread = useUnread()
+  const { notice } = useStore()
   const size = big ? 'size-9' : 'size-7'
   const icon = big ? 'size-5' : 'size-4'
 
@@ -32,11 +31,10 @@ export function TopTools({ big }: { big?: boolean }) {
           <Search className={icon} />
         </button>
       )}
-      {/* phones only: on desktop, notifications live in the sidebar as their own page */}
+      {/* phones only; notifications are not part of this prototype */}
       {big && (
-        <button onClick={() => go('/notifications')} className={cx(iconBtn, size)} aria-label="Notifications">
+        <button onClick={() => notice(NOT_IN_PROTOTYPE)} className={cx(iconBtn, size)} aria-label="Notifications">
           <Bell className={icon} />
-          {unread > 0 && <span className="absolute top-2 right-2 size-2 rounded-full bg-violet ring-2 ring-white" />}
         </button>
       )}
       {/* in a portal: the phone bar's blur would otherwise trap the full-screen dialog inside the bar */}

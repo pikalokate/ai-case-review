@@ -18,6 +18,8 @@
   --text-14--line-height: 20px;
   --text-16: 16px;
   --text-16--line-height: 24px;
+  --text-18: 18px; /* phones only: section titles on the AI page */
+  --text-18--line-height: 24px;
   --text-20: 20px;
   --text-20--line-height: 28px;
   --text-24: 24px;
@@ -53,7 +55,8 @@
   --color-faint: #a6a6ae;
 
   --color-risk-high: #d12d2d;
-  --color-risk-high-bg: #fbe3e3;
+  --color-risk-high-bg: #f6dfdf;
+  --color-risk-high-soft: #f7e4e4;
   --color-risk-high-ink: #8f1f1f;
   --color-risk-high-hover: #b52424;
   --color-risk-mid: #e0820f;
@@ -167,8 +170,22 @@
     to { background-position: -100% 0; }
   }
   @keyframes toast-in {
-    from { opacity: 0; transform: translateY(8px); }
+    from { opacity: 0; transform: translateY(-8px); }
   }
+}
+
+/* Phones: a darker dim behind modals, so the page behind doesn't distract. */
+@media (max-width: 1023px) {
+  :root { --color-overlay: rgb(0 0 0 / 0.4); }
+}
+
+/* Phones, AI page: the studio fills the screen under the 56px header, then glides into its band. */
+@utility h-phone-full {
+  height: calc(100dvh - 56px);
+}
+@utility phone-intro {
+  transition: height 1.6s, padding 1.6s, border-radius 1.6s, scale 1.6s, opacity 0.6s 1.2s;
+  transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 /* Fixed column layouts (px on the 4px grid). */
@@ -369,4 +386,15 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .notes-fly, .notes-pressed { animation: none; }
+}
+
+/* Thin, light scrollbar for small scrolling lists (filters, chat). */
+@utility scroll-thin {
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+  &::-webkit-scrollbar { width: 2px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: var(--color-line-strong); border-radius: 9999px; }
 }

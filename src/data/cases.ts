@@ -3,7 +3,7 @@
 import.meta.hot?.accept(() => window.location.reload())
 // IPs use documentation ranges (192.0.2.x, 198.51.100.x, 203.0.113.x).
 
-export type Status = 'pending' | 'in_review' | 'replied' | 'waiting' | 'escalated' | 'approved' | 'rejected'
+export type Status = 'pending' | 'in_review' | 'waiting' | 'escalated' | 'approved' | 'rejected'
 export type Priority = 'urgent' | 'normal'
 export type Confidence = 'high' | 'medium' | 'low'
 
@@ -128,7 +128,7 @@ export const cases: Case[] = [
     ],
     transactions: [
       { id: 'T-90412', time: 'Today 09:58', merchant: 'Giftly Cards', category: 'Gift cards', amount: 4200, ip: '192.0.2.140', location: 'Bucharest, RO', device: 'Chrome · Windows', status: 'Pending', flagged: true },
-      { id: 'T-90388', time: 'Today 08:41', merchant: 'Transfer to new payee', category: 'Bank transfer', amount: 2750, ip: '198.51.100.77', location: 'Amsterdam, NL · hosting', device: 'Chrome · Windows', status: 'Completed', flagged: true },
+      { id: 'T-90388', time: 'Today 08:41', merchant: 'New recipient', category: 'Bank transfer', amount: 2750, ip: '198.51.100.77', location: 'Amsterdam, NL · hosting', device: 'Chrome · Windows', status: 'Completed', flagged: true },
       { id: 'T-90301', time: 'Today 06:15', merchant: 'Luma Jewellers', category: 'Jewellery', amount: 3100, ip: '198.51.100.77', location: 'Amsterdam, NL · hosting', device: 'Chrome · Windows', status: 'Completed', flagged: true },
       { id: 'T-89977', time: 'Yesterday 23:02', merchant: 'Northcoin Exchange', category: 'Crypto', amount: 1950, ip: '203.0.113.24', location: 'Berlin, DE', device: 'iPhone app', status: 'Completed', flagged: true },
       { id: 'T-89940', time: 'Yesterday 21:37', merchant: 'Voltix Electronics', category: 'Electronics', amount: 2400, ip: '203.0.113.24', location: 'Berlin, DE', device: 'iPhone app', status: 'Completed', flagged: true },
@@ -209,7 +209,7 @@ export const cases: Case[] = [
       { id: 's4', title: 'Travelled to Asia before', detail: 'Tokyo, March 2026', meaning: 'Trips abroad are normal for this customer.', points: -2, direction: 'safe' },
       { id: 's5', title: 'Long, clean history', detail: '3 years, no disputes', meaning: 'Long accounts with no problems are rarely fraud.', points: -4, direction: 'safe' },
     ],
-    missing: ['No travel notice from the customer', 'No reply yet to the in-app "Was this you?" message'],
+    missing: ['Proof of travel', 'Confirm recent payments were you'],
     transactions: [
       { id: 'T-77120', time: 'Today 06:52', merchant: 'Siam Gold Store', category: 'Jewellery', amount: 840, ip: '—', location: 'Bangkok, TH', device: 'Card · chip', status: 'Pending', flagged: true },
       { id: 'T-77104', time: 'Today 06:31', merchant: 'Bangkok Duty Free', category: 'Retail', amount: 310, ip: '—', location: 'Bangkok, TH', device: 'Card · chip', status: 'Completed', flagged: true },
@@ -254,8 +254,8 @@ export const cases: Case[] = [
     ],
     missing: ['Purpose of the transfer', 'Source of the €19,000 deposit', 'Relationship to the payee'],
     transactions: [
-      { id: 'T-66310', time: 'Today 08:55', merchant: 'Transfer to M. Ortega Reformas', category: 'Bank transfer', amount: 18500, ip: '203.0.113.90', location: 'Valencia, ES', device: 'Android app', status: 'Pending', flagged: true },
-      { id: 'T-65102', time: '6 Dec 12:10', merchant: 'Incoming from Banco Ejemplo', category: 'Deposit', amount: 19000, ip: '—', location: '—', device: '—', status: 'Completed' },
+      { id: 'T-66310', time: 'Today 08:55', merchant: 'M. Ortega Reformas', category: 'Bank transfer', amount: 18500, ip: '203.0.113.90', location: 'Valencia, ES', device: 'Android app', status: 'Pending', flagged: true },
+      { id: 'T-65102', time: '6 Dec 12:10', merchant: 'From Banco Ejemplo', category: 'Deposit', amount: 19000, ip: '—', location: '—', device: '—', status: 'Completed' },
       { id: 'T-64988', time: '5 Dec 19:30', merchant: 'Mercado Central', category: 'Groceries', amount: 42.8, ip: '203.0.113.90', location: 'Valencia, ES', device: 'Android app', status: 'Completed' },
     ],
     activity: [
@@ -297,7 +297,7 @@ const more: Case[] = [
       { id: 's5', title: 'Long, clean history', detail: '5 years, no disputes', meaning: 'The owner is likely real; the risk is someone else using the account.', points: -4, direction: 'safe' },
     ],
     transactions: [
-      { id: 'T-81230', time: 'Today 07:48', merchant: 'Transfer to new payee', category: 'Bank transfer', amount: 6200, ip: '198.51.100.23', location: 'Prague, CZ', device: 'Chrome · Linux', status: 'Pending', flagged: true },
+      { id: 'T-81230', time: 'Today 07:48', merchant: 'New recipient', category: 'Bank transfer', amount: 6200, ip: '198.51.100.23', location: 'Prague, CZ', device: 'Chrome · Linux', status: 'Pending', flagged: true },
       { id: 'T-80911', time: '6 Dec 13:05', merchant: 'Café Central', category: 'Restaurants', amount: 38.5, ip: '203.0.113.15', location: 'Vienna, AT', device: 'iPhone app', status: 'Completed' },
     ],
     activity: [
@@ -334,10 +334,10 @@ const more: Case[] = [
       { id: 's3', title: '€950 at an electronics shop', detail: '1 hour after the login', meaning: 'Easy to resell, a common first purchase in fraud.', points: 22, direction: 'risk' },
       { id: 's4', title: 'Same home city', detail: 'Milan, like always', meaning: 'Location is normal for this customer.', points: -4, direction: 'safe' },
     ],
-    missing: ['Whether the customer has a new phone', 'Why the phone is linked to other accounts'],
+    missing: ['Whether you have a new phone', 'Why your phone is linked to other accounts'],
     transactions: [
       { id: 'T-72214', time: 'Today 06:52', merchant: 'Elettro Store', category: 'Electronics', amount: 950, ip: '203.0.113.48', location: 'Milan, IT', device: 'Android app', status: 'Pending', flagged: true },
-      { id: 'T-71802', time: '5 Dec 19:14', merchant: 'Esselunga', category: 'Groceries', amount: 71.2, ip: '203.0.113.48', location: 'Milan, IT', device: 'iPhone app', status: 'Completed' },
+      { id: 'T-71802', time: '5 Dec 19:14', merchant: 'Lungo Market', category: 'Groceries', amount: 71.2, ip: '203.0.113.48', location: 'Milan, IT', device: 'iPhone app', status: 'Completed' },
     ],
     activity: [
       { time: 'Today 07:00', kind: 'ai', text: 'AI flagged the login', meta: 'Risk 74', flagged: true },
@@ -372,7 +372,7 @@ const more: Case[] = [
       { id: 's3', title: 'Invoice-style reference', detail: '"INV-2291 urgent"', meaning: '"Urgent" invoices are a common pressure trick.', points: 21, direction: 'risk' },
       { id: 's4', title: 'Pays suppliers often', detail: '12 suppliers this year', meaning: 'Business payments are normal for this account.', points: -6, direction: 'safe' },
     ],
-    missing: ['Whether the supplier really changed its bank account', 'Who sent the invoice'],
+    missing: ['Proof the supplier changed its bank account', 'Who sent you the invoice'],
     transactions: [
       { id: 'T-69940', time: 'Today 09:21', merchant: 'Bureau Conseil SARL', category: 'Bank transfer', amount: 2300, ip: '203.0.113.77', location: 'Lyon, FR', device: 'Chrome · Mac', status: 'Pending', flagged: true },
       { id: 'T-68112', time: '2 Dec 10:03', merchant: 'Imprimerie Rhône', category: 'Bank transfer', amount: 840, ip: '203.0.113.77', location: 'Lyon, FR', device: 'Chrome · Mac', status: 'Completed' },
@@ -412,12 +412,12 @@ const more: Case[] = [
       { id: 'T-60331', time: 'Today 08:19', merchant: 'Donate Now Online', category: 'Online', amount: 1, ip: '192.0.2.88', location: 'Online', device: 'Card not present', status: 'Declined', flagged: true },
       { id: 'T-60329', time: 'Today 08:17', merchant: 'Pixelshop', category: 'Online', amount: 1.5, ip: '192.0.2.88', location: 'Online', device: 'Card not present', status: 'Completed', flagged: true },
       { id: 'T-60322', time: 'Today 08:12', merchant: 'Quickstream', category: 'Online', amount: 0.99, ip: '192.0.2.88', location: 'Online', device: 'Card not present', status: 'Declined', flagged: true },
-      { id: 'T-60101', time: 'Yesterday 18:40', merchant: 'Tesco Dublin', category: 'Groceries', amount: 54.1, ip: '—', location: 'Dublin, IE', device: 'Card · chip', status: 'Completed' },
+      { id: 'T-60101', time: 'Yesterday 18:40', merchant: 'Liffey Foods', category: 'Groceries', amount: 54.1, ip: '—', location: 'Dublin, IE', device: 'Card · chip', status: 'Completed' },
     ],
     activity: [
       { time: 'Today 08:21', kind: 'ai', text: 'AI flagged the card', meta: 'Risk 58', flagged: true },
       { time: 'Today 08:09', kind: 'payment', text: 'First of 14 tiny online payments', meta: '9 declined', flagged: true },
-      { time: 'Yesterday 18:40', kind: 'payment', text: '€54.10 at Tesco Dublin', meta: 'Chip' },
+      { time: 'Yesterday 18:40', kind: 'payment', text: '€54.10 at Liffey Foods', meta: 'Chip' },
     ],
     history: [
       { time: 'Today 08:21', who: 'AI model v4.2', text: 'Flagged the case. Risk 58.' },
@@ -461,7 +461,7 @@ const more: Case[] = [
     confidence: 'low',
     reason: 'Chargeback history',
     priority: 'normal',
-    status: 'replied',
+    status: 'in_review',
     assignee: 'Sam Ortiz',
     createdMinAgo: 1440,
     slaMin: 2880,
@@ -511,7 +511,7 @@ const more: Case[] = [
     ],
     transactions: [
       { id: 'T-48802', time: 'Today 01:30', merchant: 'Bitwave Exchange', category: 'Crypto', amount: 5400, ip: '203.0.113.201', location: 'Warsaw, PL', device: 'Android app', status: 'Pending', flagged: true },
-      { id: 'T-48760', time: 'Yesterday 22:05', merchant: 'Incoming from K. Nowak', category: 'Deposit', amount: 5500, ip: '—', location: '—', device: '—', status: 'Completed', flagged: true },
+      { id: 'T-48760', time: 'Yesterday 22:05', merchant: 'From K. Nowak', category: 'Deposit', amount: 5500, ip: '—', location: '—', device: '—', status: 'Completed', flagged: true },
     ],
     activity: [
       { time: 'Today 03:20', kind: 'account', text: 'Escalated to Financial crime (AML)' },
@@ -577,7 +577,7 @@ const more: Case[] = [
     activity: [{ time: 'Yesterday 02:12', kind: 'ai', text: 'AI flagged the payment', meta: 'Risk 52', flagged: true }],
     history: [
       { time: 'Yesterday 02:12', who: 'AI model v4.2', text: 'Flagged the case. Risk 52.' },
-      { time: 'Yesterday 09:30', who: 'Nina Ross', text: 'Approved. Known travel or move. AI feedback: wrong (Travel).' },
+      { time: 'Yesterday 09:30', who: 'Nina Ross', text: 'Marked as safe. Known travel or move. AI feedback: wrong (Travel).' },
     ],
   },
 ]
@@ -588,15 +588,14 @@ export const riskLevel = (r: number) => (r >= 80 ? 'High' : r >= 60 ? 'Medium' :
 export const statusLabel: Record<Status, string> = {
   pending: 'Pending',
   in_review: 'In review',
-  replied: 'Customer replied',
   waiting: 'Waiting for data',
   escalated: 'Escalated',
-  approved: 'Approved',
+  approved: 'Marked safe',
   rejected: 'Fraud confirmed',
 }
 
-// Open = needs a reviewer now. "Customer replied" is back from Waiting for data.
-export const isOpen = (s: Status) => s === 'pending' || s === 'in_review' || s === 'replied'
+// Open = needs a reviewer now.
+export const isOpen = (s: Status) => s === 'pending' || s === 'in_review'
 
 // Urgent = high risk (80% and above), or less than 2 hours left to decide (same rule as the red time),
 // so reviewers still have time to spot the case and act on it.

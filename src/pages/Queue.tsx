@@ -14,7 +14,7 @@ const views: Record<string, { title: string; icon: ReactNode; filter: (c: Case) 
 const levels = ['High', 'Medium', 'Low'] as const
 
 const statusOf = (c: Case) => statusLabel[c.status]
-const statusOrder = ['Pending', 'In review', 'Customer replied', 'Waiting for data', 'Escalated', 'Approved', 'Fraud confirmed']
+const statusOrder = ['Pending', 'In review', 'Waiting for data', 'Escalated', 'Marked safe', 'Fraud confirmed']
 
 export function Queue({ route }: { route: Route }) {
   const { cases } = useStore()
@@ -28,7 +28,7 @@ export function Queue({ route }: { route: Route }) {
   const [picked, setPicked] = useState<Picked>(noFilters)
 
   // In "All", open work comes first, then waiting, escalated and closed.
-  const rank: Record<Case['status'], number> = { pending: 0, in_review: 0, replied: 0, waiting: 1, escalated: 2, approved: 3, rejected: 3 }
+  const rank: Record<Case['status'], number> = { pending: 0, in_review: 0, waiting: 1, escalated: 2, approved: 3, rejected: 3 }
   const inView = useMemo(() => cases.filter((c) => view.filter(c) && (!mine || c.assignee === ME.name)).sort((a, b) => rank[a.status] - rank[b.status] || byPriority(a, b)), [cases, view, mine])
   const groups: FilterGroup[] = useMemo(
     () => [
@@ -84,11 +84,11 @@ export function Queue({ route }: { route: Route }) {
       </div>
 
       {active.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2 max-lg:gap-1">
           {active.map(({ g, v }) => (
-            <span key={g.key + v} className="flex h-7 items-center gap-1 rounded-8 bg-panel pr-1 pl-3 text-12">
+            <span key={g.key + v} className="flex h-7 items-center gap-1 rounded-8 bg-panel pr-1 pl-3 text-12 max-lg:h-6 max-lg:gap-0 max-lg:pl-2">
               <span className="text-muted">{g.label}:</span> {v}
-              <button onClick={() => setPicked({ ...picked, [g.key]: picked[g.key].filter((x) => x !== v) })} className="flex size-5 items-center justify-center rounded-4 text-muted hover:bg-hover hover:text-ink" aria-label={`Remove ${v}`}><X className="size-3" /></button>
+              <button onClick={() => setPicked({ ...picked, [g.key]: picked[g.key].filter((x) => x !== v) })} className="flex size-5 max-lg:size-4 items-center justify-center rounded-4 text-muted hover:bg-hover hover:text-ink" aria-label={`Remove ${v}`}><X className="size-3" /></button>
             </span>
           ))}
           {active.length > 1 && <button onClick={() => setPicked(noFilters)} className="ml-1 text-12 text-muted hover:text-ink">Clear all</button>}
@@ -159,22 +159,20 @@ function Row({ c, onOpen }: { c: Case; onOpen: (c: Case) => void }) {
       <span className="pl-4"><TimeLeft c={c} /></span>
       <AssigneePicker who={c.assignee} disabled={!isOpen(c.status)} onChange={(who) => assign(c.id, who)} />
     </div>
-    {/* Phones: the same row as a compact card. */}
-    <div role="button" tabIndex={0} onClick={() => onOpen(c)} onKeyDown={(e) => e.key === 'Enter' && onOpen(c)} className="cursor-pointer space-y-2 border-b border-line py-3 text-left text-14 active:bg-subtle lg:hidden">
-      <div className="flex items-center gap-2">
+    {/* Phones: the same row as a compact two-line card. */}
+    <div role="button" tabIndex={0} onClick={() => onOpen(c)} onKeyDown={(e) => e.key === 'Enter' && onOpen(c)} className="cursor-pointer border-b border-line py-3 text-left text-14 active:bg-subtle lg:hidden">
+      <div className="flex h-6 items-center gap-2">
         {isUrgent(c) && <span aria-label="Urgent" className="size-2 shrink-0 rounded-full bg-risk-high" />}
         <span className="tnum text-muted">{c.id}</span>
-        <span className="min-w-0 flex-1 truncate font-medium">{c.user.name}</span>
-        <span className="tnum">{eur(c.amountAtRisk)}</span>
+        <span className="min-w-0 truncate font-medium">{c.user.name}</span>
+        <StatusLabel small status={c.status} />
+        <span className="tnum ml-auto">{eur(c.amountAtRisk)}</span>
+        <span className="ml-1 flex shrink-0 items-center"><AssigneePicker short who={c.assignee} disabled={!isOpen(c.status)} onChange={(who) => assign(c.id, who)} /></span>
       </div>
-      <div className="flex items-center gap-3">
-        <StatusLabel status={c.status} />
-        <RiskBadge risk={c.risk} />
-        <span className="ml-auto text-14"><TimeLeft c={c} /></span>
-      </div>
-      <div className="flex items-center gap-3 text-14">
+      <div className="flex h-6 items-center gap-3">
+        <span className="shrink-0"><RiskBadge short risk={c.risk} /></span>
         <span className="min-w-0 flex-1 truncate text-ink-2">{c.reason}</span>
-        <span className="flex h-5 max-w-36 shrink-0 items-center justify-end"><AssigneePicker who={c.assignee} disabled={!isOpen(c.status)} onChange={(who) => assign(c.id, who)} /></span>
+        <span className="shrink-0"><TimeLeft c={c} /></span>
       </div>
     </div>
     </>
@@ -219,12 +217,12 @@ function FiltersMenu({ groups, picked, onChange }: { groups: FilterGroup[]; pick
                   </button>
                   {isOpen && (
                     // Long lists (like Reason) show about 5 options, then scroll.
-                    <div className="max-h-44 overflow-y-auto px-2 pb-2">
+                    <div className="scroll-thin max-h-44 overflow-y-auto px-2 pb-2">
                       {g.options.map((o) => {
                         const on = picked[g.key].includes(o)
                         return (
                           <button key={o} onClick={() => toggle(g.key, o)} className="flex h-8 w-full items-center gap-2 rounded-8 px-2 text-left text-14 hover:bg-hover">
-                            <span className={cx('flex size-4 shrink-0 items-center justify-center rounded-4 border', on ? 'border-ink bg-ink text-white' : 'border-line-strong bg-white')}>
+                            <span className={cx('flex size-4 shrink-0 items-center justify-center rounded-4 border max-lg:size-4.5', on ? 'border-ink bg-ink text-white' : 'border-line-strong bg-white')}>
                               {on && <Check className="size-3" strokeWidth={3} />}
                             </span>
                             {g.key === 'assignee' && (o === 'Unassigned' ? <span className="size-5 shrink-0 rounded-full border border-dashed border-faint" /> : <Avatar size="xs" initials={initialsOf(o)} name={o} />)}

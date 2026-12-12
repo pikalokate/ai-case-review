@@ -1,9 +1,8 @@
-import { BarChart3, Bell, Bot, ChevronDown, ChevronRight, CircleUser, Inbox, Menu, Settings, Layers, Users, X } from 'lucide-react'
+import { BarChart3, Bell, ChevronDown, ChevronRight, CircleUser, Inbox, Menu, Settings, Layers, Users, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { isOpen, ME } from '../data/cases'
 import { go, NOT_IN_PROTOTYPE, useStore, type Route } from '../lib/store'
 import { AI_NAME } from '../lib/ai'
-import { useUnread } from '../lib/notifications'
 import { AiAvatar } from './AiAvatar'
 import { TopTools } from './TopTools'
 import { Avatar, cx } from './ui'
@@ -41,7 +40,6 @@ export function Sidebar({ route, sheet, onClose }: { route: Route; sheet?: boole
   const mine = route.query.get('mine') === '1'
   const count = (f: (s: (typeof cases)[number]) => boolean) => cases.filter(f).length
   const soon = () => notice(NOT_IN_PROTOTYPE)
-  const unread = useUnread()
   const i = 'size-4'
 
   return (
@@ -58,7 +56,8 @@ export function Sidebar({ route, sheet, onClose }: { route: Route; sheet?: boole
       </div>
 
       <nav className="mt-4 space-y-1">
-        <Item icon={<Bell className={i} />} label="Notifications" dot={unread > 0} onClick={() => go('/notifications')} active={route.path[0] === 'notifications'} />
+        {/* Notifications are not part of this prototype: no unread dot, and a click shows the notice. */}
+        <Item icon={<Bell className={i} />} label="Notifications" onClick={soon} />
       </nav>
 
       <p className="mt-5 mb-1 px-2 text-12 text-muted">Review</p>
@@ -75,7 +74,6 @@ export function Sidebar({ route, sheet, onClose }: { route: Route; sheet?: boole
 
       <p className="mt-5 mb-1 px-2 text-12 text-muted">Workspace</p>
       <nav className="space-y-1">
-        <Item icon={<Bot className={i} />} label="AI model" onClick={soon} />
         <Item icon={<BarChart3 className={i} />} label="Insights" onClick={soon} />
         <Item icon={<Settings className={i} />} label="Settings" onClick={soon} />
       </nav>
@@ -114,6 +112,8 @@ export function MobileBar({ route }: { route: Route }) {
   const mine = route.query.get('mine') === '1'
   const count = (f: (s: (typeof cases)[number]) => boolean) => cases.filter(f).length
   const soon = () => { setMenu(null); notice(NOT_IN_PROTOTYPE) }
+  // Tapping the page you're already on still closes the menu and goes back to its top, so the tap always does something.
+  const open = (path: string) => { setMenu(null); window.scrollTo({ top: 0, behavior: 'smooth' }); go(path) }
   const i = 'size-5'
 
   return (
@@ -124,7 +124,7 @@ export function MobileBar({ route }: { route: Route }) {
           <span className="truncate text-14 font-medium">{ME.name}</span>
           <ChevronDown className="size-4 text-muted" />
         </button>
-        <span className="ml-auto"><TopTools big /></span>
+        <span className="mr-2 ml-auto"><TopTools big /></span>
         <button onClick={() => setMenu(menu === 'pages' ? null : 'pages')} className="flex size-9 items-center justify-center rounded-8 text-ink-2" aria-label={menu === 'pages' ? 'Close menu' : 'Open menu'} aria-expanded={menu === 'pages'}>
           {menu === 'pages' ? <X className={i} /> : <Menu className={i} />}
         </button>
@@ -133,20 +133,19 @@ export function MobileBar({ route }: { route: Route }) {
       {menu === 'pages' && (
         <nav className="fixed inset-x-0 top-14 bottom-0 z-30 flex animate-fade-in flex-col overflow-y-auto bg-white px-3 pt-1 pb-4 lg:hidden">
           <PageGroup title="Review">
-            <PageRow icon={<Inbox className={i} />} label="Cases" count={count((c) => isOpen(c.status))} active={(route.path[0] === 'queue' && !mine) || route.path[0] === 'case'} onClick={() => go('/queue?view=open')} />
-            <PageRow icon={<CircleUser className={i} />} label="Assigned to me" count={count((c) => isOpen(c.status) && c.assignee === ME.name)} active={route.path[0] === 'queue' && mine} onClick={() => go('/queue?view=open&mine=1')} />
+            <PageRow icon={<Inbox className={i} />} label="Cases" count={count((c) => isOpen(c.status))} active={(route.path[0] === 'queue' && !mine) || route.path[0] === 'case'} onClick={() => open('/queue?view=open')} />
+            <PageRow icon={<CircleUser className={i} />} label="Assigned to me" count={count((c) => isOpen(c.status) && c.assignee === ME.name)} active={route.path[0] === 'queue' && mine} onClick={() => open('/queue?view=open&mine=1')} />
           </PageGroup>
           <PageGroup title="Data">
             <PageRow icon={<Users className={i} />} label="Customers" onClick={soon} />
             <PageRow icon={<Layers className={i} />} label="Fraud clusters" onClick={soon} />
           </PageGroup>
           <PageGroup title="Workspace">
-            <PageRow icon={<Bot className={i} />} label="AI model" onClick={soon} />
             <PageRow icon={<BarChart3 className={i} />} label="Insights" onClick={soon} />
             <PageRow icon={<Settings className={i} />} label="Settings" onClick={soon} />
           </PageGroup>
           {/* Risk AI at the very bottom, in its own soft box like the desktop sidebar */}
-          <button onClick={() => go('/ai')} className="ai-chip mt-auto flex h-16 w-full shrink-0 items-center gap-3 rounded-8 px-3 text-left ring-1 ring-line outline-none">
+          <button onClick={() => open('/ai')} className="ai-chip mt-auto flex h-16 w-full shrink-0 items-center gap-3 rounded-8 px-3 text-left ring-1 ring-line outline-none">
             <AiAvatar />
             <span className="min-w-0 flex-1">
               <span className="block text-14 font-medium">{AI_NAME}</span>
@@ -163,7 +162,7 @@ export function MobileBar({ route }: { route: Route }) {
 
 function PageGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="mt-4 first:mt-2">
+    <div className="mt-3 first:mt-2">
       <p className="mb-1 px-3 text-12 text-muted">{title}</p>
       {children}
     </div>
@@ -172,7 +171,7 @@ function PageGroup({ title, children }: { title: string; children: ReactNode }) 
 
 function PageRow({ icon, label, count, active, onClick, dot }: { icon: ReactNode; label: string; count?: number; active?: boolean; onClick: () => void; dot?: boolean }) {
   return (
-    <button onClick={onClick} className={cx('flex h-12 w-full items-center gap-3 rounded-8 px-3 text-left text-16', active ? 'bg-sidebar font-medium text-ink' : 'text-ink-2')}>
+    <button onClick={onClick} className={cx('flex h-10 w-full items-center gap-3 rounded-8 px-3 text-left text-14', active ? 'bg-sidebar font-medium text-ink' : 'text-ink-2')}>
       <span className={cx('flex size-6 items-center justify-center', active ? 'text-ink' : 'text-muted')}>{icon}</span>
       <span className="flex-1">{label}</span>
       {dot && <span className="size-2 rounded-full bg-violet" />}

@@ -44,7 +44,8 @@ export function Avatar({ initials, size = 'sm', name }: { initials: string; size
 const riskTone = (r: number) => (r >= 80 ? 'high' : r >= 60 ? 'mid' : 'low')
 
 // Plain text: icon + number (red only for high risk), then the level in grey.
-export function RiskBadge({ risk }: { risk: number }) {
+// short: number only, without the level word (phones).
+export function RiskBadge({ risk, short }: { risk: number; short?: boolean }) {
   const t = riskTone(risk)
   return (
     <span className="tnum inline-flex items-center gap-2">
@@ -53,7 +54,7 @@ export function RiskBadge({ risk }: { risk: number }) {
         <span className="text-muted"><RiskBars risk={risk} /></span>
         <span className={t === 'high' ? 'text-risk-high' : 'text-risk-low'}>{risk}%</span>
       </span>
-      <span className="text-muted">{riskLevel(risk)}</span>
+      {!short && <span className="text-muted">{riskLevel(risk)}</span>}
     </span>
   )
 }
@@ -74,7 +75,6 @@ export function RiskBars({ risk, size = 'sm' }: { risk: number; size?: 'sm' | 'm
 const statusTone: Record<Status, string> = {
   pending: 'bg-risk-low-bg',
   in_review: 'bg-warning-bg',
-  replied: 'bg-violet-bg',
   waiting: 'bg-info-bg',
   escalated: 'bg-info-bg',
   approved: 'bg-safe-bg',
@@ -82,8 +82,9 @@ const statusTone: Record<Status, string> = {
 }
 
 // Status = where the case is in the work. Priority (Urgent) is shown separately.
-export function StatusLabel({ status }: { status: Status }) {
-  return <span className={cx('inline-flex h-6 items-center rounded-4 px-2 text-12 whitespace-nowrap text-ink', statusTone[status])}>{statusLabel[status]}</span>
+// small: a tighter pill for phone rows.
+export function StatusLabel({ status, small }: { status: Status; small?: boolean }) {
+  return <span className={cx('inline-flex items-center rounded-4 text-12 whitespace-nowrap text-ink', small ? 'h-5 shrink-0 px-2' : 'h-6 px-2', statusTone[status])}>{statusLabel[status]}</span>
 }
 
 export function UrgentTag() {
@@ -107,29 +108,30 @@ export function CardIcon() {
 
 export const initialsOf = (name: string) => name.split(' ').map((w) => w[0]).join('').slice(0, 2)
 
-function Assignee({ who }: { who?: string }) {
+// short: avatar only, without the name (phones).
+function Assignee({ who, short }: { who?: string; short?: boolean }) {
   return who ? (
     <>
       <Avatar size="xs" initials={initialsOf(who)} name={who} />
-      <span className="truncate">{who}</span>
+      {!short && <span className="truncate">{who}</span>}
     </>
   ) : (
     <>
       <span className="size-5 shrink-0 rounded-full border border-dashed border-faint group-hover:border-muted" />
-      <span className="text-muted group-hover:text-ink">Unassigned</span>
+      {!short && <span className="text-muted group-hover:text-ink">Unassigned</span>}
     </>
   )
 }
 
 // Click the assignee to change it, like Linear. Disabled for closed or waiting cases.
-export function AssigneePicker({ who, onChange, disabled }: { who?: string; onChange: (who: string | null) => void; disabled?: boolean }) {
+export function AssigneePicker({ who, onChange, disabled, short }: { who?: string; onChange: (who: string | null) => void; disabled?: boolean; short?: boolean }) {
   const [open, setOpen] = useState(false)
-  if (disabled) return <span className="flex min-w-0 items-center gap-2"><Assignee who={who} /></span>
+  if (disabled) return <span className="flex min-w-0 items-center gap-2" title={short ? who : undefined}><Assignee who={who} short={short} /></span>
   const options: (string | null)[] = [null, ...TEAM]
   return (
     <span className="relative min-w-0" onClick={(e) => e.stopPropagation()}>
-      <button onClick={() => setOpen(!open)} className="group flex h-8 max-w-full items-center gap-2">
-        <Assignee who={who} />
+      <button onClick={() => setOpen(!open)} aria-label={short ? who ?? 'Unassigned' : undefined} className="group flex h-8 max-w-full items-center gap-2">
+        <Assignee who={who} short={short} />
       </button>
       {open && (
         <>
@@ -152,18 +154,19 @@ export function AssigneePicker({ who, onChange, disabled }: { who?: string; onCh
 
 // Small dark label on hover, with a little arrow pointing at the thing it explains.
 // For icons and dots that have no text of their own.
-export function Tooltip({ label, children, side = 'top' }: { label: string; children: ReactNode; side?: 'top' | 'right' }) {
+// side 'top-end' lines the label up with the right edge, for things near the right side of the page.
+export function Tooltip({ label, children, side = 'top' }: { label: string; children: ReactNode; side?: 'top' | 'top-end' | 'right' }) {
   return (
-    <span className="group relative inline-flex">
+    <span className="group relative inline-flex max-w-full">
       {children}
       <span
         role="tooltip"
         className={cx(
           'pointer-events-none invisible absolute z-30 rounded-4 bg-ink px-2 py-1 text-12 whitespace-nowrap text-white opacity-0 shadow-md transition-opacity group-hover:visible group-hover:opacity-100',
-          side === 'right' ? 'top-1/2 left-full ml-1 -translate-y-1/2' : 'bottom-full left-1/2 mb-2 -translate-x-1/2',
+          side === 'right' ? 'top-1/2 left-full ml-1 -translate-y-1/2' : side === 'top-end' ? 'right-0 bottom-full mb-2' : 'bottom-full left-1/2 mb-2 -translate-x-1/2',
         )}
       >
-        <span className={cx('absolute size-2 rotate-45 bg-ink', side === 'right' ? 'top-1/2 -left-1 -translate-y-1/2' : '-bottom-1 left-1/2 -translate-x-1/2')} />
+        <span className={cx('absolute size-2 rotate-45 bg-ink', side === 'right' ? 'top-1/2 -left-1 -translate-y-1/2' : side === 'top-end' ? 'right-4 -bottom-1' : '-bottom-1 left-1/2 -translate-x-1/2')} />
         <span className="relative">{label}</span>
       </span>
     </span>

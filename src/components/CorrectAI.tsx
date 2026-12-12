@@ -1,10 +1,13 @@
 import { X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { Case, Correction } from '../data/cases'
 import { AI_NAME } from '../lib/ai'
 import { useStore } from '../lib/store'
+import { usePhoneModalSpot } from '../lib/viewport'
 import { AiAvatar } from './AiAvatar'
 import { AiSparkle } from './AiSparkle'
+import { cx } from './ui'
 
 export type Scope = 'case' | 'lesson'
 
@@ -28,17 +31,32 @@ export function useCountTo(value: number, ms = 700) {
   return shown
 }
 
-// Old text crossed out, new text right after it (like tracked changes in a document).
-export function Tracked({ from, to }: { from: ReactNode; to: ReactNode }) {
+// A fresh correction: the old text gets a black line through it, the new text types itself in,
+// and a moment later the old text goes away. Older corrections show only the new text.
+export function Tracked({ from, to, animate }: { from: string; to: string; animate?: boolean }) {
+  const [n, setN] = useState(animate ? 0 : to.length)
+  const [gone, setGone] = useState(!animate)
+  useEffect(() => {
+    if (n < to.length) {
+      // a short pause on the crossed-out text before typing starts
+      const t = setTimeout(() => setN((x) => x + 1), n === 0 ? 600 : 55)
+      return () => clearTimeout(t)
+    }
+    if (!gone) {
+      const t = setTimeout(() => setGone(true), 1600)
+      return () => clearTimeout(t)
+    }
+  }, [n, gone, to.length])
   return (
     <>
-      <del className="text-faint decoration-risk-high">{from}</del> <ins className="rounded-4 bg-safe-bg px-1 no-underline">{to}</ins>
+      {!gone && <><del className="decoration-ink">{from}</del> </>}
+      {to.slice(0, n)}
     </>
   )
 }
 
-// Swap every corrected phrase inside a text for a tracked change.
-export function trackedText(text: string, changes: { from: string; to: string }[]): ReactNode[] {
+// Swap every corrected phrase inside a text for its correction.
+export function trackedText(text: string, changes: { from: string; to: string; animate?: boolean }[]): ReactNode[] {
   const out: ReactNode[] = []
   let rest = text
   let key = 0
@@ -46,7 +64,7 @@ export function trackedText(text: string, changes: { from: string; to: string }[
     const hits = changes.map((ch) => ({ ch, at: rest.indexOf(ch.from) })).filter((h) => h.at >= 0)
     if (!hits.length) break
     const { ch, at } = hits.sort((a, b) => a.at - b.at)[0]
-    out.push(rest.slice(0, at), <Tracked key={key++} from={ch.from} to={ch.to} />)
+    out.push(rest.slice(0, at), <Tracked key={key++} from={ch.from} to={ch.to} animate={ch.animate} />)
     rest = rest.slice(at + ch.from.length)
   }
   out.push(rest)
@@ -55,8 +73,9 @@ export function trackedText(text: string, changes: { from: string; to: string }[
 
 export function CorrectButton({ onClick }: { onClick: (e: ReactMouseEvent<HTMLButtonElement>) => void }) {
   return (
-    <button onClick={onClick} className="ai-panel flex h-6 items-center gap-1 rounded-full pr-3 pl-2 text-12 font-medium text-ink-2 ring-1 ring-line transition-colors hover:text-ink hover:ring-line-strong">
-      <AiSparkle className="size-4" />
+    // Phones: one line high (20px), so it sits level with the finding's title.
+    <button onClick={onClick} className="ai-panel flex h-6 items-center gap-1 rounded-full pr-3 pl-2 text-12 font-medium text-ink-2 ring-1 ring-line transition-colors hover:text-ink hover:ring-line-strong max-lg:h-4 max-lg:gap-1 max-lg:pr-2 max-lg:pl-1">
+      <AiSparkle className="size-4 max-lg:size-3" />
       Correct
     </button>
   )
@@ -97,9 +116,9 @@ function Thinking() {
   )
 }
 
-// What the correction changed on the page, as small chips under the AI's answer.
+// What the correction changed on the page, as a short grey list under the AI's answer.
 function Changes({ c, x }: { c: Case; x: Correction }) {
-  const label: Record<Case['suggested'], string> = { approve: 'Approve', reject: 'Confirm fraud', escalate: 'Escalate', request: 'Request more data' }
+  const label: Record<Case['suggested'], string> = { approve: 'Mark as safe', reject: 'Confirm fraud', escalate: 'Send to specialist', request: 'Ask the customer' }
   const items: string[] = []
   if (x.oldSignal && x.newSignal && x.oldSignal.title !== x.newSignal.title) items.push(`${x.oldSignal.title} → ${x.newSignal.title}`)
   if (x.summary) items.push('Summary updated')
@@ -107,9 +126,11 @@ function Changes({ c, x }: { c: Case; x: Correction }) {
   if (x.before.suggested !== c.suggested) items.push(`Suggestion: ${label[x.before.suggested]} → ${label[c.suggested]}`)
   if (!items.length) return null
   return (
-    <div className="mt-2 flex animate-fade-in flex-wrap gap-1">
-      {items.map((t) => <span key={t} className="rounded-4 bg-violet-bg px-2 py-1 text-12 text-ink-2">{t}</span>)}
-    </div>
+    <ul className="mt-2 animate-fade-in text-12 text-muted">
+      {items.map((t) => (
+        <li key={t} className="flex items-center gap-2"><span className="size-1 shrink-0 rounded-full bg-faint" />{t}</li>
+      ))}
+    </ul>
   )
 }
 
@@ -123,8 +144,11 @@ export function CorrectChat({ c, target, label, anchor, onClose }: { c: Case; ta
   const box = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ left: 0, top: 0, up: false })
+  // Phones: near the top of the part of the screen you can see, so the keyboard never covers it.
+  const mid = usePhoneModalSpot()
   const left = useRef<number | null>(null)
-  const [text, setText] = useState(c.fixes?.find((f) => f.target === target && !c.corrections?.some((x) => x.target === target))?.example ?? '')
+  // Empty on purpose: the reviewer writes the correction in their own words.
+  const [text, setText] = useState('')
   const [lesson, setLesson] = useState(false)
   const [msgs, setMsgs] = useState<Msg[]>([{ id: 0, from: 'ai', text: `What did I get wrong about “${label}”?` }])
   const [phase, setPhase] = useState<'idle' | 'thinking' | 'typing'>('idle')
@@ -135,7 +159,7 @@ export function CorrectChat({ c, target, label, anchor, onClose }: { c: Case; ta
     const place = () => {
       // the page may redraw the line after a correction, so find it again by its target
       const el = anchor.isConnected ? anchor : document.querySelector<HTMLElement>(`[data-correct="${target}"]`)
-      if (!el) return
+      if (!el || window.innerWidth < 1024) return
       const r = el.getBoundingClientRect()
       const w = 360
       const up = r.bottom + 360 > window.innerHeight && r.top > 360
@@ -180,13 +204,15 @@ export function CorrectChat({ c, target, label, anchor, onClose }: { c: Case; ta
     setMsgs((m) => [...m, { id: m.length, from: 'ai', text: 'Undone. The case is back to how it was before your note.' }])
   }
 
-  return (
+  return createPortal(
+    <>
+    {mid && <div className="fixed inset-0 z-40 animate-fade-in bg-overlay" />}
     <div
       ref={box}
       role="dialog"
       aria-label="Correct the AI"
-      className="fixed z-40 flex w-90 animate-ai-pop flex-col rounded-8 border border-line bg-white shadow-md"
-      style={{ left: pos.left, top: pos.top, transform: pos.up ? 'translateY(-100%)' : undefined }}
+      className={cx('fixed flex flex-col rounded-8 border border-line bg-white shadow-md', mid ? 'inset-x-4 z-50 animate-fade-in' : 'z-40 w-90 animate-ai-pop')}
+      style={mid ?? { left: pos.left, top: pos.top, transform: pos.up ? 'translateY(-100%)' : undefined }}
     >
       <div className="flex items-center gap-2 border-b border-line px-4 py-3">
         <AiAvatar thinking={phase === 'thinking'} />
@@ -199,7 +225,7 @@ export function CorrectChat({ c, target, label, anchor, onClose }: { c: Case; ta
         </button>
       </div>
 
-      <div ref={list} className="max-h-72 space-y-3 overflow-y-auto px-4 py-3">
+      <div ref={list} className="scroll-thin max-h-72 min-h-0 space-y-3 overflow-y-auto px-4 py-3">
         {msgs.map((m, i) => {
           // the AI's answer comes from the correction the store just made
           const reply = m.correction ? c.corrections?.find((y) => y.id === m.correction)?.reply ?? '' : m.text
@@ -213,7 +239,7 @@ export function CorrectChat({ c, target, label, anchor, onClose }: { c: Case; ta
                 return x ? (
                   <>
                     <Changes c={c} x={x} />
-                    {x.id === latest?.id && <button onClick={undo} className="mt-2 block text-12 text-muted hover:text-ink">Undo</button>}
+                    {x.id === latest?.id && <button onClick={undo} className="mt-2 block text-12 text-muted hover:text-ink max-lg:mt-0">Undo</button>}
                   </>
                 ) : null
               })()}
@@ -247,5 +273,7 @@ export function CorrectChat({ c, target, label, anchor, onClose }: { c: Case; ta
         </label>
       </div>
     </div>
+    </>,
+    document.body,
   )
 }
