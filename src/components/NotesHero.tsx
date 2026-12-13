@@ -55,7 +55,7 @@ export function NotesHero() {
   const phone = usePhone()
 
   return (
-    <section className="relative h-svh min-h-[720px] overflow-hidden bg-canvas max-lg:min-h-[680px]">
+    <section className="relative h-svh min-h-[720px] overflow-hidden bg-canvas max-lg:h-[580px] max-lg:min-h-0">
       {/* The Risk AI studio, grey in the corner and melting into the white page. */}
       <div className="notes-hero-glow pointer-events-none absolute top-0 left-0 h-full w-[85%] max-lg:h-[70%] max-lg:w-full">
         <AiBackdrop className="size-full" pace={0.15} />
@@ -85,7 +85,7 @@ export function NotesHero() {
         </div>
 
         {/* The AI only suggests; the person decides */}
-        <div className="mt-6 w-72 space-y-1.5 max-lg:mt-2 max-lg:w-full max-lg:max-w-80">
+        <div className="mt-6 w-88 space-y-1.5 max-lg:mt-2 max-lg:w-full max-lg:max-w-84">
           {step >= SUGGEST && (
             <div className={cx('px-3 py-2.5 max-lg:px-2.5 max-lg:py-1.5', card, pop)}>
               <p className="flex items-center gap-1.5 text-12 text-muted"><AiSparkle className="size-3.5 max-lg:size-3" />{AI_NAME} suggests</p>
@@ -117,12 +117,12 @@ export function NotesHero() {
         </div>
       </div>
 
-      <div className="absolute inset-x-0 top-[58%] -translate-y-1/2 px-8 text-center max-lg:top-[70%] max-lg:px-5">
+      <div className="absolute inset-x-0 top-[58%] -translate-y-1/2 px-8 text-center max-lg:top-[460px] max-lg:px-5">
         <h1 className="text-[72px] leading-[1.05] font-medium tracking-[-0.025em] max-lg:text-[36px]">AI Case Review Platform</h1>
         <p className="mt-4 text-20 text-ink-2 max-lg:mt-3 max-lg:text-16">AI finds the risk. A person makes the decision.</p>
       </div>
 
-      <p className="absolute inset-x-0 bottom-[17%] text-center text-14 text-muted max-lg:bottom-[6%] max-lg:text-13">
+      <p className="absolute inset-x-0 bottom-[17%] text-center text-14 text-muted max-lg:top-[540px] max-lg:bottom-auto max-lg:text-13">
         <span className="text-ink">Kate Pikalo</span> · Lead Product Designer
       </p>
     </section>

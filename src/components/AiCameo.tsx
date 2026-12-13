@@ -5,7 +5,7 @@ import { AI_NAME } from '../lib/ai'
 
 // A small surprise before the design decisions: Risk AI's window opens, thinks for a moment and types a note.
 // It plays again every time the block comes back into view.
-const MESSAGE = "Hi, I'm Risk AI. I help reviewers find the risk in every case. But all the design decisions below were made by Kate, not by me."
+const MESSAGE = "Hi, I'm Risk AI. I help reviewers find the risk in every case. But all the UX decisions in this case study were made by Kate, not by me."
 const THINK_MS = 1400
 const TYPE_MS = 28
 

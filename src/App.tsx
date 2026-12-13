@@ -9,7 +9,8 @@ import { Queue } from './pages/Queue'
 
 function Shell() {
   const route = useRoute()
-  if (route.path[0] === 'notes') return <Notes />
+  // The case study page, also under a friendlier name for sharing: #/case-study
+  if (route.path[0] === 'notes' || route.path[0] === 'case-study') return <Notes />
   return (
     <div className="flex min-h-screen max-lg:flex-col">
       <MobileBar route={route} />
