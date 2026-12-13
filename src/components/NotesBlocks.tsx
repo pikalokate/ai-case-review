@@ -426,20 +426,21 @@ export function Deliverables() {
       <div className="mt-20 max-lg:mt-14">
         <div>
           <h3 className="text-20 font-medium">Figma</h3>
-          <p className="mt-2 max-w-180 text-14 text-ink-2">All the screens and states in one file, with the colours and text styles as variables.</p>
+          <p className="mt-2 max-w-180 text-14 text-ink-2">All the screens and states in one file, with the colours and text styles as variables, and every screen linked into a clickable prototype.</p>
         </div>
         <FigmaButton className="mt-5 w-fit max-lg:w-full" />
       </div>
-      {/* Images exported from the Figma file: the main screens, then the foundations and one component set. */}
+      {/* Images exported from the Figma file: the main screens, then the components, the variables and the prototype links. */}
       <figure className="mt-6 overflow-hidden rounded-8 border border-line">
         <img src={media('figma-screens.webp')} alt="Main screens in the Figma file: the Cases table, case C003, Ask the customer, the Risk AI page, and the same screens on a phone." className="block w-full" loading="lazy" />
       </figure>
-      {/* Three smaller pictures in one row under the screens: components, colour variables, text variables. */}
+      {/* Three smaller pictures in one row under the screens: components, variables (colour and typography together), prototype links. */}
       <div className="mt-5 grid grid-cols-3 gap-5 max-lg:grid-cols-1 max-lg:gap-3">
         {FIGMA_PARTS.map((f) => (
           <figure key={f.file}>
-            <div className="flex aspect-[4/3] items-start justify-center overflow-hidden rounded-8 border border-line bg-subtle p-4">
-              <img src={media(f.file)} alt={f.alt} className="max-h-full max-w-full rounded-4 object-contain" loading="lazy" />
+            {/* The prototype map fills its tile as a close-up of the top-left (desktop screens), like zooming in on the Figma canvas. */}
+            <div className={cx('flex aspect-[4/3] items-start justify-center overflow-hidden rounded-8 border border-line bg-subtle', !f.cover && 'p-4')}>
+              <img src={media(f.file)} alt={f.alt} className={cx(f.cover ? 'size-full object-cover object-left-top' : 'max-h-full max-w-full rounded-4 object-contain')} loading="lazy" />
             </div>
             <figcaption className="mt-2 text-13 text-ink-2">{f.name}</figcaption>
           </figure>
@@ -449,10 +450,10 @@ export function Deliverables() {
   )
 }
 
-const FIGMA_PARTS = [
+const FIGMA_PARTS: { file: string; name: string; alt: string; cover?: boolean }[] = [
   { file: 'figma-components.webp', name: 'Components with every state', alt: 'Part of the Components page in Figma: buttons, popovers, toasts, menus, stat tiles, case cards, labels, chips, tabs and avatars, each with its states.' },
-  { file: 'figma-colour-tokens.webp', name: 'Colour variables', alt: 'The Primitives variables in Figma: neutral, red, green, blue and violet steps with their values.' },
-  { file: 'figma-text-tokens.webp', name: 'Typography variables', alt: 'The Typography variables in Figma: font family, weights and sizes, and text tokens like heading-32 that point to them.' },
+  { file: 'figma-variables.webp', name: 'Colour and typography variables', alt: 'The variables in Figma: colour steps with their values, and the typography sizes and text tokens like heading-32 that point to them.' },
+  { file: 'figma-prototype.webp', cover: true, name: 'Screens linked into a prototype', alt: 'The whole Screens page in Figma, desktop and phone, with the prototype links between the screens.' },
 ]
 
 // Phones: two rules that shaped every screen, then the decisions screen by screen.
