@@ -7,6 +7,7 @@ import { useStore } from '../lib/store'
 import { usePhoneModalSpot } from '../lib/viewport'
 import { AiAvatar } from './AiAvatar'
 import { AiSparkle } from './AiSparkle'
+import { Checkbox } from './DecisionPanel'
 import { cx } from './ui'
 
 export type Scope = 'case' | 'lesson'
@@ -74,8 +75,8 @@ export function trackedText(text: string, changes: { from: string; to: string; a
 export function CorrectButton({ onClick }: { onClick: (e: ReactMouseEvent<HTMLButtonElement>) => void }) {
   return (
     // Phones: one line high (20px), so it sits level with the finding's title.
-    <button onClick={onClick} className="ai-panel flex h-6 items-center gap-1 rounded-full pr-3 pl-2 text-12 font-medium text-ink-2 ring-1 ring-line transition-colors hover:text-ink hover:ring-line-strong max-lg:h-4 max-lg:gap-1 max-lg:pr-2 max-lg:pl-1">
-      <AiSparkle className="size-4 max-lg:size-3" />
+    <button onClick={onClick} className="ai-panel flex h-5 items-center gap-1 rounded-full pr-2.5 pl-1.5 text-12 font-medium text-ink-2 ring-1 ring-line transition-colors hover:text-ink hover:ring-line-strong max-lg:h-4 max-lg:gap-1 max-lg:pr-2 max-lg:pl-1">
+      <AiSparkle className="size-3.5 max-lg:size-3" />
       Correct
     </button>
   )
@@ -268,7 +269,8 @@ export function CorrectChat({ c, target, label, anchor, onClose }: { c: Case; ta
           </button>
         </div>
         <label className="mt-2 flex cursor-pointer items-center gap-2 px-1 text-12 text-muted">
-          <input type="checkbox" checked={lesson} onChange={(e) => setLesson(e.target.checked)} className="accent-ink" />
+          <input type="checkbox" checked={lesson} onChange={(e) => setLesson(e.target.checked)} className="peer sr-only" />
+          <span className="rounded-4 peer-focus-visible:ring-2 peer-focus-visible:ring-line-strong"><Checkbox on={lesson} /></span>
           Also send to the AI team as a lesson
         </label>
       </div>

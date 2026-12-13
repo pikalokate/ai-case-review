@@ -67,6 +67,8 @@ export type Correction = {
   at?: number
 }
 
+export type CaseDocument = { name: string; kind: 'id' | 'photo' | 'file'; sent: string; why: string; checked?: boolean; covers?: string }
+
 export type Case = {
   id: string
   user: { name: string; initials: string; id: string; country: string; city: string; accountAge: string; opened: string; email: string; phone: string; kyc: string; plan: string; usualSpend: string }
@@ -85,6 +87,9 @@ export type Case = {
   suggestedWhy: string
   signals: Signal[]
   missing?: string[]
+  team?: string // the specialist team Risk AI would send it to, when that is clear (pre-selected in Send to specialist)
+  /** Documents the customer already sent. `covers` links one to a question in "Ask the customer", so it isn't asked again by mistake. */
+  documents?: CaseDocument[]
   transactions: Txn[]
   activity: ActivityItem[]
   cluster?: { id: string; name: string; accounts: number; confirmed: number; firstSeen: string; shared: string[]; notShared: string[] }
@@ -118,13 +123,19 @@ export const cases: Case[] = [
       'In the last 24 hours this 2-month-old account made 5 high-value payments from 3 different IP addresses. The pattern matches fraud cluster #F23, where most accounts were confirmed as fraud.',
     suggested: 'reject',
     suggestedWhy: 'Strong match with a known fraud cluster, and the spending is 34× higher than usual.',
+    team: 'Fraud specialists',
     signals: [
       { id: 's1', title: 'Matches fraud cluster #F23', detail: '6 of 8 cluster traits match', meaning: 'Accounts in this cluster were confirmed as fraud 82% of the time.', points: 36, direction: 'risk' },
-      { id: 's2', title: '5 high-value payments in 24 h', detail: '€14,400 in total', meaning: 'This is 34× the usual monthly spending for this account.', points: 30, direction: 'risk' },
+      { id: 's2', title: '5 high-value payments in 24\u00a0h', detail: '€14,400 in total', meaning: 'This is 34× the usual monthly spending for this account.', points: 30, direction: 'risk' },
       { id: 's3', title: '3 different IP addresses', detail: 'Berlin, Amsterdam (hosting), Bucharest', meaning: 'One IP belongs to a hosting provider, often used to hide location.', points: 18, direction: 'risk' },
       { id: 's4', title: 'New account', detail: 'Opened 2 months ago', meaning: 'New accounts have less history to compare with.', points: 14, direction: 'risk' },
       { id: 's5', title: 'Identity verified', detail: 'ID and selfie passed on 9 Oct', meaning: 'Lowers risk a little, but stolen IDs can pass checks.', points: -4, direction: 'safe' },
       { id: 's6', title: '2-step login on', detail: 'Same phone since sign-up', meaning: 'The phone has not changed, so account takeover is less likely.', points: -3, direction: 'safe' },
+    ],
+    documents: [
+      { name: 'ID card', kind: 'id', sent: '9 Oct 2026', why: 'Sign-up check', checked: true },
+      { name: 'Selfie', kind: 'photo', sent: '9 Oct 2026', why: 'Sign-up check', checked: true },
+      { name: 'Payslip, October', kind: 'file', sent: '21 Nov 2026', why: 'Source of the funds, for an earlier review', checked: true, covers: 'Source of the funds' },
     ],
     transactions: [
       { id: 'T-90412', time: 'Today 09:58', merchant: 'Giftly Cards', category: 'Gift cards', amount: 4200, ip: '192.0.2.140', location: 'Bucharest, RO', device: 'Chrome · Windows', status: 'Pending', flagged: true },
@@ -168,7 +179,7 @@ export const cases: Case[] = [
         example: 'The €2,400 at Voltix Electronics is a work laptop. The customer sent the receipt in chat.',
         reply: 'Updated. One payment is explained by a receipt, so 4 unexplained high-value payments remain (€12,000).',
         why: 'One payment is explained by a receipt',
-        signal: { id: 's2', title: '4 unexplained high-value payments in 24 h', detail: '€12,000 in total', meaning: 'One €2,400 payment is a work laptop with a receipt.', points: 26, direction: 'risk' },
+        signal: { id: 's2', title: '4 unexplained high-value payments in 24\u00a0h', detail: '€12,000 in total', meaning: 'One €2,400 payment is a work laptop with a receipt.', points: 26, direction: 'risk' },
       },
       {
         target: 'summary:1',
@@ -202,6 +213,7 @@ export const cases: Case[] = [
       'The card was used in Bangkok 3 hours after a login from Lisbon. This can be travel or a stolen card. The phone is still in Lisbon, which points to card theft, but the customer has travelled to Asia before.',
     suggested: 'escalate',
     suggestedWhy: 'Signals point both ways. A short check with the customer can settle it.',
+    team: 'Account security',
     signals: [
       { id: 's1', title: 'Card used 9,000 km away', detail: 'Bangkok, 3 h after a Lisbon login', meaning: 'Nobody can travel that far in 3 hours.', points: 44, direction: 'risk' },
       { id: 's2', title: 'Phone still in Lisbon', detail: 'App location at 07:40 today', meaning: 'The card and the phone are in different places.', points: 26, direction: 'risk' },
@@ -210,6 +222,10 @@ export const cases: Case[] = [
       { id: 's5', title: 'Long, clean history', detail: '3 years, no disputes', meaning: 'Long accounts with no problems are rarely fraud.', points: -4, direction: 'safe' },
     ],
     missing: ['Proof of travel', 'Confirm recent payments were you'],
+    documents: [
+      { name: 'Passport', kind: 'id', sent: '14 Feb 2023', why: 'Sign-up check', checked: true },
+      { name: 'Boarding pass, Lisbon → Tokyo', kind: 'file', sent: '2 Mar 2026', why: 'Proof of travel for an earlier trip', checked: true, covers: 'Proof of travel' },
+    ],
     transactions: [
       { id: 'T-77120', time: 'Today 06:52', merchant: 'Siam Gold Store', category: 'Jewellery', amount: 840, ip: '—', location: 'Bangkok, TH', device: 'Card · chip', status: 'Pending', flagged: true },
       { id: 'T-77104', time: 'Today 06:31', merchant: 'Bangkok Duty Free', category: 'Retail', amount: 310, ip: '—', location: 'Bangkok, TH', device: 'Card · chip', status: 'Completed', flagged: true },
@@ -246,6 +262,7 @@ export const cases: Case[] = [
       'A €18,500 transfer to a new payee, about 23× the usual monthly spend. The AI is not sure: the account is old and clean, and a large deposit came in 2 days ago. It does not know where the money came from or what the transfer is for.',
     suggested: 'request',
     suggestedWhy: 'Not enough information to decide. Ask the customer what the transfer is for.',
+    team: 'Financial crime (AML)',
     signals: [
       { id: 's1', title: 'Large transfer to a new payee', detail: '€18,500, payee added today', meaning: 'Big first payments to new payees are common in scams.', points: 32, direction: 'risk' },
       { id: 's2', title: '23× usual spending', detail: 'Usual: about €800 / month', meaning: 'Very different from normal behaviour.', points: 26, direction: 'risk' },
@@ -289,6 +306,7 @@ const more: Case[] = [
     summary: 'Someone logged in from a new device in Prague, reset the password, changed the email and phone, and sent €6,200 to a new payee, all within 15 minutes. This looks like someone else took over the account.',
     suggested: 'reject',
     suggestedWhy: 'Classic takeover order: new device, new contact details, then money out.',
+    team: 'Account security',
     signals: [
       { id: 's1', title: 'New device, then password reset', detail: 'Within 10 minutes', meaning: 'Takeovers usually start by locking the owner out.', points: 34, direction: 'risk' },
       { id: 's2', title: 'Email and phone changed', detail: 'Both changed at 07:44', meaning: 'Security messages now go to the new person, not the owner.', points: 26, direction: 'risk' },
@@ -438,10 +456,12 @@ const more: Case[] = [
     suggested: 'approve',
     suggestedWhy: 'Busy day, but every payment fits the customer\'s normal places and device.',
     signals: [
-      { id: 's1', title: '22 payments in one day', detail: 'Usual: about 3 a day', meaning: 'A sudden spike can mean a stolen card.', points: 20, direction: 'risk' },
-      { id: 's2', title: 'New pattern for this account', detail: 'Mostly bars and taxis', meaning: 'Different from the usual groceries and transport.', points: 18, direction: 'risk' },
-      { id: 's3', title: '18 different places', detail: 'Across the city', meaning: 'Spread out spending is harder to explain.', points: 15, direction: 'risk' },
-      { id: 's4', title: 'Phone and card together', detail: 'Same location every time', meaning: 'The owner is most likely the one paying.', points: -6, direction: 'safe' },
+      { id: 's1', title: '22 payments in one day', detail: 'Usual: about 3 a day', meaning: 'A sudden spike can mean a stolen card.', points: 24, direction: 'risk' },
+      { id: 's2', title: '18 different places', detail: 'Across the city', meaning: 'Spread out spending is harder to explain.', points: 18, direction: 'risk' },
+      { id: 's3', title: 'New pattern for this account', detail: 'Mostly bars and taxis', meaning: 'Different from the usual groceries and transport.', points: 16, direction: 'risk' },
+      { id: 's4', title: 'Phone and card together', detail: 'Same location every time', meaning: 'The owner is most likely the one paying.', points: -5, direction: 'safe' },
+      { id: 's5', title: 'All in the home city', detail: 'Amsterdam, in person, chip read', meaning: 'The customer lives here and paid at the shops in person.', points: -4, direction: 'safe' },
+      { id: 's6', title: 'Small amounts', detail: 'About €29 a payment', meaning: 'Card thieves usually go for big purchases fast.', points: -2, direction: 'safe' },
     ],
     transactions: [
       { id: 'T-55891', time: 'Today 01:12', merchant: 'Taxi Centrale', category: 'Transport', amount: 34, ip: '—', location: 'Amsterdam, NL', device: 'Card · contactless', status: 'Completed', flagged: true },
@@ -503,6 +523,7 @@ const more: Case[] = [
     summary: '€5,400 sent to a crypto exchange, the first crypto payment on this account. The fraud risk is low, but the money came from a new source, so the money-laundering team should check it.',
     suggested: 'escalate',
     suggestedWhy: 'Low fraud risk, but source of funds is a question for the AML team.',
+    team: 'Financial crime (AML)',
     signals: [
       { id: 's1', title: '€5,400 to a crypto exchange', detail: 'First crypto payment', meaning: 'Crypto is a common way to move money out.', points: 18, direction: 'risk' },
       { id: 's2', title: 'Large for this account', detail: '3.6× usual monthly spend', meaning: 'Unusual, but not extreme.', points: 12, direction: 'risk' },
@@ -577,7 +598,7 @@ const more: Case[] = [
     activity: [{ time: 'Yesterday 02:12', kind: 'ai', text: 'AI flagged the payment', meta: 'Risk 52', flagged: true }],
     history: [
       { time: 'Yesterday 02:12', who: 'AI model v4.2', text: 'Flagged the case. Risk 52.' },
-      { time: 'Yesterday 09:30', who: 'Nina Ross', text: 'Marked as safe. Known travel or move. AI feedback: wrong (Travel).' },
+      { time: 'Yesterday 09:30', who: 'Nina Ross', text: 'Marked as safe. The customer is travelling or moved. AI feedback: wrong (Travel).' },
     ],
   },
 ]
