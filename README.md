@@ -7,11 +7,6 @@ A clickable prototype of a platform where fraud reviewers check cases flagged by
 
 Designed and built by Kate Pikalo, Lead Product Designer. All names, cases and numbers are made up.
 
-## Run it locally
-
-```bash
-npm install
-npm run dev
-```
-
 Built with React, TypeScript, Vite and Tailwind CSS.
+
+© 2026 Kate Pikalo. All rights reserved. Shared for viewing only.
