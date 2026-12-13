@@ -167,11 +167,14 @@ export function AiPage() {
       if (!locked.current && window.scrollY >= total && head.current) {
         locked.current = true
         head.current.style.height = `${vh - total}px`
+        // From here the head scrolls with the page like any section, so nothing is moved by script while scrolling
+        // (script runs a frame behind the scroll, which made the gap above "What it does" jump).
+        head.current.style.position = 'relative'
         window.scrollTo(0, window.scrollY - total)
       }
       const y = window.scrollY
       const p = locked.current ? 1 : ease(clamp01(y / total))
-      const away = locked.current ? y : Math.max(0, y - total)
+      const away = locked.current ? 0 : Math.max(0, y - total)
       settled.current = p
       const inset = lerp(0, SIDE, p)
       const top = lerp(0, FRAME_TOP, p)
@@ -210,14 +213,15 @@ export function AiPage() {
         <p ref={desc} className={cx('absolute top-0 left-0 w-[520px] text-14 text-ink-2 max-lg:static max-lg:order-1 max-lg:mt-2 max-lg:w-full max-lg:phone-intro', full && 'max-lg:opacity-0')} style={phone ? undefined : { opacity: 0 }}>
           The AI behind the platform. It scores the risk of every case, explains what it found and suggests a next step. You always make the final decision.
         </p>
-        <div ref={btn} className={cx('pointer-events-auto absolute top-0 left-0 max-lg:static max-lg:mt-4 max-lg:phone-intro', full && 'max-lg:opacity-0')}>
+        {/* Phones: the button comes last, under the title and the text. */}
+        <div ref={btn} className={cx('pointer-events-auto absolute top-0 left-0 max-lg:static max-lg:order-2 max-lg:mt-4 max-lg:phone-intro', full && 'max-lg:opacity-0')}>
           <Button variant="primary" size="lg" className="w-36 max-lg:h-7 max-lg:w-auto max-lg:px-3 max-lg:text-12" onClick={() => setFeedback(true)}>Give feedback</Button>
         </div>
       </div>
 
       {/* Exactly one screen of room below the hero, so the page stops scrolling once the band has settled and stays in view. */}
-      <section className="relative bg-canvas px-6 pt-0 pb-16 max-lg:px-4 max-lg:pt-6" style={phone ? undefined : { minHeight: `max(240px, calc(100vh - ${HEAD_H}px))` }}>
-        <h2 className="mb-3 text-16 font-medium max-lg:mb-2 max-lg:text-18">What it does</h2>
+      <section className="relative bg-canvas px-6 pt-0 pb-16 max-lg:px-4 max-lg:pt-10" style={phone ? undefined : { minHeight: `max(240px, calc(100vh - ${HEAD_H}px))` }}>
+        <h2 className="mb-3 text-16 font-medium">What it does</h2>
         <div className="grid max-w-3xl divide-y divide-line border-y border-line">
           {ABOUT.map(([t, d, Icon]) => (
             <div key={t} className="py-3 max-lg:py-2">
