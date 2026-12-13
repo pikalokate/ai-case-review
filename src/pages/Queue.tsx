@@ -1,7 +1,7 @@
 import { ArrowDownWideNarrow, Check, ChevronDown, CircleCheck, CircleDashed, Clock3, Hourglass, Layers, ListFilter, Plus, Search, X } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { byPriority, eur, fmtMin, isOpen, isUrgent, ME, riskLevel, statusLabel, TEAM, timeIsShort, timeLeft, type Case } from '../data/cases'
-import { go, useStore, type Route } from '../lib/store'
+import { go, setCaseScope, useStore, type Route } from '../lib/store'
 import { AssigneePicker, Avatar, cx, initialsOf, RiskBadge, StatusLabel, Tooltip } from '../components/ui'
 
 const views: Record<string, { title: string; icon: ReactNode; filter: (c: Case) => boolean; empty: string }> = {
@@ -50,6 +50,7 @@ export function Queue({ route }: { route: Route }) {
   const filtered = active.length > 0 || q
 
   const open = (c: Case) => {
+    setCaseScope(mine ? 'mine' : 'all')
     go(`/case/${c.id}`)
   }
 
@@ -110,7 +111,7 @@ export function Queue({ route }: { route: Route }) {
       {forced === 'loading' ? (
         <Loading />
       ) : rows.length === 0 ? (
-        <Empty text={filtered ? 'No cases match these filters.' : view.empty} caughtUp={!filtered && viewKey === 'open'} />
+        <Empty text={filtered ? 'No cases match these filters.' : mine && viewKey === 'open' ? 'No more cases are assigned to you.' : view.empty} caughtUp={!filtered && viewKey === 'open'} />
       ) : (
         <div className="max-lg:mt-3 max-lg:border-t max-lg:border-line">{rows.map((c) => <Row key={c.id} c={c} onOpen={open} />)}</div>
       )}
@@ -148,7 +149,7 @@ function Row({ c, onOpen }: { c: Case; onOpen: (c: Case) => void }) {
   const { assign } = useStore()
   return (
     <>
-    <div role="button" tabIndex={0} onClick={() => onOpen(c)} onKeyDown={(e) => e.key === 'Enter' && onOpen(c)} className="grid h-12 w-full cursor-pointer grid-queue items-center border-b border-line px-4 text-left text-14 transition-colors hover:bg-subtle max-lg:hidden">
+    <div role="button" tabIndex={0} onClick={() => onOpen(c)} onKeyDown={(e) => e.key === 'Enter' && onOpen(c)} className="grid h-12 w-full cursor-pointer grid-queue items-center border-b border-line px-4 text-left text-14 transition-colors hover:bg-row-hover max-lg:hidden">
       <PriorityDot c={c} />
       <span className="tnum text-muted">{c.id}</span>
       <span className="truncate">{c.user.name}</span>
@@ -244,11 +245,12 @@ function FiltersMenu({ groups, picked, onChange }: { groups: FilterGroup[]; pick
 
 function Empty({ text, caughtUp }: { text: string; caughtUp?: boolean }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-2 py-24 text-center">
-      <span className="flex size-10 items-center justify-center rounded-full bg-subtle">
-        <Check className="size-5 text-muted" />
-      </span>
-      <p className="mt-1 text-14 font-medium">{caughtUp ? 'All caught up' : 'Nothing here'}</p>
+    // Close under the table header; the check sits next to the title, not above it.
+    <div className="flex flex-col items-center gap-1 pt-12 pb-16 text-center">
+      <p className="flex items-center gap-2 text-14 font-medium">
+        <span className="flex size-5 items-center justify-center rounded-full bg-subtle"><Check className="size-3 text-muted" strokeWidth={2.5} /></span>
+        {caughtUp ? 'All caught up' : 'Nothing here'}
+      </p>
       <p className="max-w-80 text-muted">{text}</p>
     </div>
   )

@@ -1,7 +1,7 @@
 import { Bell, CornerDownLeft, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { go, NOT_IN_PROTOTYPE, useStore } from '../lib/store'
+import { go, NOT_IN_PROTOTYPE, useStore, setCaseScope } from '../lib/store'
 import { RiskBadge, StatusLabel, cx } from './ui'
 
 // Search next to the logo in the sidebar, and the notifications bell in the phone top bar.
@@ -54,7 +54,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     const list = t ? cases.filter((c) => [c.id, c.user.name, c.reason, c.assignee ?? ''].some((v) => v.toLowerCase().includes(t))) : cases
     return list.slice(0, 7)
   }, [cases, q])
-  const open = (id: string) => { onClose(); go(`/case/${id}`) }
+  const open = (id: string) => { onClose(); setCaseScope('all'); go(`/case/${id}`) }
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center px-3 pt-[12vh]">

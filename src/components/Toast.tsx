@@ -3,16 +3,17 @@ import { useEffect } from 'react'
 import { useStore } from '../lib/store'
 
 // Notification in the top right corner: green check for something done, grey info for a note.
+// Full width on phones; on desktop only as wide as its text.
 export function Toast() {
   const { toast, hideToast } = useStore()
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(hideToast, toast.undo ? 8000 : 4000)
+    const t = setTimeout(hideToast, toast.undo ? 5000 : 4000)
     return () => clearTimeout(t)
   }, [toast, hideToast])
   if (!toast) return null
   return (
-    <div key={toast.id} role="status" className="fixed top-4 right-4 z-50 flex w-90 animate-toast-in items-start gap-3 rounded-8 border border-line bg-white p-4 text-ink shadow-lg max-lg:left-4 max-lg:w-auto">
+    <div key={toast.id} role="status" className="fixed top-4 right-4 z-50 flex w-max max-w-90 animate-toast-in items-start gap-2 rounded-8 border border-line-strong bg-hover px-4 py-3 text-ink lg:py-2.5 shadow-lg max-lg:left-4 max-lg:w-auto max-lg:max-w-none">
       {toast.tone === 'success' ? (
         <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-safe text-white"><Check className="size-3" strokeWidth={3} /></span>
       ) : (

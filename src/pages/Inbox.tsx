@@ -1,6 +1,6 @@
 import { ArrowUpRight, CheckCheck, Clock3, MessageSquareReply, ShieldAlert, UserPlus } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
-import { go, useStore, type Route } from '../lib/store'
+import { go, useStore, type Route, setCaseScope } from '../lib/store'
 import { markAllRead, markRead, NOTIFICATIONS, useRead, type Notification } from '../lib/notifications'
 import { Avatar, RiskBadge, StatusLabel, cx, initialsOf } from '../components/ui'
 
@@ -34,7 +34,7 @@ export function Inbox({ route }: { route: Route }) {
             return (
               <li key={n.id}>
                 <button
-                  onClick={() => (window.matchMedia('(max-width: 1023px)').matches ? (markRead(n.id), go(`/case/${n.caseId}`)) : pick(n))}
+                  onClick={() => (window.matchMedia('(max-width: 1023px)').matches ? (markRead(n.id), (setCaseScope('all'), go(`/case/${n.caseId}`))) : pick(n))}
                   className={cx('flex w-full gap-3 border-b border-line px-5 py-4 text-left', n.id === chosen.id ? 'bg-subtle max-lg:bg-transparent' : 'hover:bg-subtle')}
                 >
                   <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-panel">{ICON[n.kind]}</span>
@@ -91,7 +91,7 @@ function Detail({ n }: { n: Notification }) {
           <p className="px-5 py-4 text-14 text-ink-2">{c.summary}</p>
         </div>
 
-        <button onClick={() => { markRead(n.id); go(`/case/${c.id}`) }} className="mt-6 flex items-center gap-2 rounded-8 bg-ink px-4 py-2 text-14 text-canvas hover:bg-ink-2">
+        <button onClick={() => { markRead(n.id); setCaseScope('all'); go(`/case/${c.id}`) }} className="mt-6 flex items-center gap-2 rounded-8 bg-ink px-4 py-2 text-14 text-canvas hover:bg-ink-2">
           Open case <ArrowUpRight className="size-4" />
         </button>
       </div>

@@ -1,8 +1,8 @@
-import { ArrowLeft, ArrowLeftRight, CalendarClock, CircleCheck, TriangleAlert, CalendarDays, ChevronLeft, ChevronRight, Clock3, CreditCard, Globe, Hash, LogIn, MapPin, Monitor, Network, Package, Settings, ShieldCheck, ShieldX, Smartphone, Sparkles, UserRound, Wallet } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, CalendarClock, Camera, CircleCheck, FileText, IdCard, TriangleAlert, CalendarDays, ChevronLeft, ChevronRight, Clock3, CreditCard, Globe, Hash, LogIn, MapPin, Monitor, Network, Package, Settings, ShieldCheck, ShieldX, Smartphone, Sparkles, UserRound, Wallet } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { byPriority, cardOf, eur, flaggedAt, fmtMin, isOpen, isUrgent, riskLevel, timeIsShort, timeLeft, type ActivityItem, type Case, type Signal } from '../data/cases'
+import { byPriority, cardOf, eur, flaggedAt, fmtMin, isOpen, isUrgent, ME, riskLevel, timeIsShort, timeLeft, type ActivityItem, type Case, type Signal } from '../data/cases'
 import { freshCorrection } from '../lib/ai'
-import { go, useStore, type Route } from '../lib/store'
+import { getCaseScope, go, NOT_IN_PROTOTYPE, useStore, type Route } from '../lib/store'
 import { Block, DecisionBar, DecisionDrawer, type Action } from '../components/DecisionPanel'
 import { CorrectButton, CorrectChat, Tracked, trackedText, useCountTo } from '../components/CorrectAI'
 import { AiRating } from '../components/AiRating'
@@ -12,20 +12,19 @@ import { AssigneePicker, Avatar, CardIcon, cx, RiskBars, StatusLabel, Tooltip } 
 const groupOf = (s: Case['status']) =>
   s === 'waiting' || s === 'escalated' ? { key: 'waiting', label: 'Waiting' } : s === 'approved' || s === 'rejected' ? { key: 'closed', label: 'Closed' } : { key: 'open', label: 'Open' }
 
-type Tab = 'overview' | 'transactions' | 'activity' | 'cluster' | 'history'
+type Tab = 'overview' | 'transactions' | 'activity' | 'documents' | 'cluster' | 'history'
 
 export function CaseDetail({ route }: { route: Route }) {
-  const { cases, claim, assign } = useStore()
+  // Opening a case doesn't assign it. Only picking a person in the assignee menu does.
+  const { cases, assign } = useStore()
   const c = cases.find((x) => x.id === route.path[1])
-  const id = c?.id
-  useEffect(() => {
-    if (id) claim(id)
-  }, [id, claim])
   if (!c) return <p className="p-8 text-muted">Case not found.</p>
 
   const panel = (route.query.get('panel') as Action | null) ?? null
   const group = groupOf(c.status)
-  const list = cases.filter((x) => groupOf(x.status).key === group.key || x.id === c.id).sort(byPriority)
+  // Previous / next go through the same list the case was opened from (all cases, or only mine), most urgent first.
+  const mine = getCaseScope() === 'mine'
+  const list = cases.filter((x) => x.id === c.id || (groupOf(x.status).key === group.key && (!mine || x.assignee === ME.name))).sort(byPriority)
   const idx = list.findIndex((x) => x.id === c.id)
   const prev = list[idx - 1]
   const next = list[idx + 1]
@@ -34,6 +33,7 @@ export function CaseDetail({ route }: { route: Route }) {
     ['overview', 'Overview'],
     ['transactions', 'Transactions', c.transactions.length],
     ['activity', 'Customer activity', c.activity.length],
+    ['documents', 'Documents', c.documents?.length ?? 0],
     ...(c.cluster ? [['cluster', `Fraud cluster ${c.cluster.id}`] as [Tab, string]] : []),
     ['history', 'Case log', c.history.length],
   ]
@@ -43,9 +43,9 @@ export function CaseDetail({ route }: { route: Route }) {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-header px-8 backdrop-blur max-lg:top-14 max-lg:h-10 max-lg:gap-2 max-lg:px-4 max-lg:text-13">
-        <button onClick={() => go(`/queue?view=${group.key}`)} className="flex items-center gap-2 text-muted hover:text-ink">
+        <button onClick={() => go(`/queue?view=${group.key}${mine ? '&mine=1' : ''}`)} className="flex items-center gap-2 text-muted hover:text-ink">
           <ArrowLeft className="size-4" />
-          Cases
+          {mine ? 'Assigned to me' : 'Cases'}
         </button>
         <span className="text-faint">/</span>
         <span className="font-medium">{c.id}</span>
@@ -94,6 +94,7 @@ export function CaseDetail({ route }: { route: Route }) {
             {tab === 'overview' && <Overview key={['correct', 'corrected'].map((k) => route.query.get(k)).join('|') + c.id} c={c} route={route} />}
             {tab === 'transactions' && <Transactions c={c} />}
             {tab === 'activity' && <Activity items={c.activity} />}
+            {tab === 'documents' && <Documents c={c} />}
             {tab === 'cluster' && c.cluster && <Cluster c={c} />}
             {tab === 'history' && <History c={c} />}
         </div>
@@ -147,7 +148,7 @@ function Stats({ c }: { c: Case }) {
       {tiles.map(([label, value, sub]) => (
         <div key={label} className="rounded-8 border border-line px-5 py-4 max-lg:px-3 max-lg:py-2">
           <p className="text-12 text-muted">{label}</p>
-          <p className="tnum mt-1 text-24 font-medium whitespace-nowrap max-lg:mt-0 max-lg:text-16 max-lg:[&_svg]:size-4">
+          <p className="tnum mt-1 text-20 font-medium whitespace-nowrap max-lg:mt-0 max-lg:text-16 [&_svg]:size-4">
             {value}
             {sub && <span className="ml-2 text-14 font-normal text-muted max-lg:ml-1 max-lg:text-12">{sub}</span>}
           </p>
@@ -195,7 +196,11 @@ function AiReasoning(props: CorrectProps) {
   const fresh = freshCorrection(c)
   const changes = (c.corrections ?? []).flatMap((x) => (x.summary ? [{ ...x.summary, animate: x === fresh }] : []))
   return (
-    <Block ai title={<span className="flex items-center gap-1"><AiSparkle />Why the AI flagged this<span className="ml-auto lg:hidden"><AiRating c={c} part="summary" /></span></span>} aside={<span className="flex items-center gap-3">{editable ? <><span className="max-lg:hidden">Click to correct</span><span className="lg:hidden">Tap a line to correct it</span></> : 'AI can be wrong. Check the evidence.'}<span className="max-lg:hidden"><AiRating c={c} part="summary" /></span></span>}>
+    <Block ai title={<span className="flex items-center gap-1"><AiSparkle />Why the AI flagged this<span className="ml-auto lg:hidden"><AiRating c={c} part="summary" /></span></span>} aside={<span className="flex items-center gap-3">{/* The reminder always shows; the correct hint is added while the case is open. */}
+      <span>
+        AI can be wrong. Check the evidence.
+        {editable && <><span className="max-lg:hidden"> · Click to correct</span><span className="lg:hidden"> Tap a line to correct it.</span></>}
+      </span><span className="max-lg:hidden"><AiRating c={c} part="summary" /></span></span>}>
       <p className="text-16 max-lg:text-14">
         {sentences.map((line, i) => (
           <span key={i}>
@@ -216,6 +221,9 @@ function AiReasoning(props: CorrectProps) {
 }
 
 // What the AI found: each signal behind the score, with an icon for what it is about and whether it raises or lowers the risk.
+// Points as a signed number: +36 adds risk, −4 lowers it.
+const pts = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0')
+
 function Signals(props: CorrectProps) {
   const { c, open, onCorrect, editable } = props
   const fresh = freshCorrection(c)
@@ -223,28 +231,36 @@ function Signals(props: CorrectProps) {
   const original = (id: string) => (c.corrections ?? []).find((x) => x.oldSignal?.id === id)?.oldSignal
   return (
     <section>
-      <SectionTitle>What the AI found</SectionTitle>
+      <SectionTitle aside="Points add up to the risk score">What the AI found</SectionTitle>
       <ul className="divide-y divide-line border-y border-line">
         {c.signals.map((s) => {
           const was = original(s.id)
           const raises = s.direction === 'risk'
           return (
-            <li key={s.id} className="group flex items-start gap-4 py-3">
+            <li key={s.id} className="group relative flex items-start gap-4 py-3">
               <span title={raises ? 'Raises risk' : 'Lowers risk'} className={cx('flex size-8 shrink-0 items-center justify-center rounded-8', raises ? 'bg-risk-high-soft text-ink' : 'bg-line text-ink')}>{signalIcon(s)}</span>
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 text-14 max-lg:items-start">
-                  <span className="max-lg:flex-1">{was && was.title !== s.title ? <Tracked from={was.title} to={s.title} animate={fresh?.newSignal?.id === s.id} /> : s.title}</span>
+                <p className="flex items-center gap-2 text-14 max-lg:items-start max-lg:pr-20">
+                  <span className="font-medium max-lg:flex-1">{was && was.title !== s.title ? <Tracked from={was.title} to={s.title} animate={fresh?.newSignal?.id === s.id} /> : s.title}</span>
                   {editable && (
-                    // Phones have no hover, so the button is always there, on the right of the title.
-                    <span data-correct={s.id} className={cx('transition-opacity group-hover:opacity-100 max-lg:flex max-lg:h-5 max-lg:shrink-0 max-lg:items-center max-lg:opacity-100', open === s.id ? 'opacity-100' : 'opacity-0')}>
+                    // Phones have no hover, so the button is always there, at the right edge of the row.
+                    <span data-correct={s.id} className={cx('transition-opacity group-hover:opacity-100 max-lg:absolute max-lg:top-3 max-lg:right-0 max-lg:flex max-lg:h-5 max-lg:items-center max-lg:opacity-100', open === s.id ? 'opacity-100' : 'opacity-0')}>
                       <CorrectButton onClick={(e) => onCorrect(s.id, e.currentTarget)} />
                     </span>
                   )}
                 </p>
                 <p className="text-muted">{s.meaning}</p>
+                {/* The evidence behind it: the real data, in black after a small dot, a little apart from the explanation */}
+                <p className="mt-1.5 flex items-center gap-2 text-14 text-ink-2">
+                  <span className="size-1 shrink-0 rounded-full bg-muted" />
+                  {s.detail}
+                </p>
               </div>
-              {/* The evidence behind the finding, on the line of its explanation */}
-              <span className="shrink-0 self-end text-12 text-muted max-lg:hidden">{s.detail}</span>
+              {/* How much the finding adds to the score, on the last line */}
+              <span className={cx('tnum shrink-0 self-end text-12 font-medium', raises ? 'text-risk-high' : 'text-safe')}>
+                {was && was.points !== s.points && <del className="mr-1 font-normal text-faint">{pts(was.points)}</del>}
+                {pts(s.points)}
+              </span>
             </li>
           )
         })}
@@ -411,6 +427,38 @@ function Activity({ items }: { items: ActivityItem[] }) {
   )
 }
 
+// Documents the customer already sent: what, when and why. "Ask the customer" uses this list, so nobody asks for them twice.
+function Documents({ c }: { c: Case }) {
+  const { notice } = useStore()
+  const docs = c.documents ?? []
+  if (!docs.length) return <p className="py-8 text-center text-muted">The customer hasn't sent any documents yet.</p>
+  const icon = { id: <IdCard className="size-4" />, photo: <Camera className="size-4" />, file: <FileText className="size-4" /> }
+  return (
+    <ul className="divide-y divide-line border-y border-line">
+      {docs.map((d) => (
+        <li key={d.name} className="flex items-center gap-4 py-3">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-8 bg-line text-ink">{icon[d.kind]}</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-14 font-medium">{d.name}</p>
+            <p className="text-14 text-muted">
+              Sent {d.sent} · {d.why}
+            </p>
+          </div>
+          {d.checked && (
+            <span className="flex shrink-0 items-center gap-1 text-12 text-ink-2">
+              <CircleCheck className="size-3.5 text-safe" />
+              Checked
+            </span>
+          )}
+          <button onClick={() => notice(NOT_IN_PROTOTYPE)} className="h-7 shrink-0 rounded-8 border border-line-strong px-3 text-12 text-ink-2 hover:bg-hover">
+            View
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 // Audit log: who did what, and when.
 function History({ c }: { c: Case }) {
   const iconFor = (who: string) =>
@@ -467,7 +515,7 @@ function Details({ c }: { c: Case }) {
       'Case',
       [
         ['Status', null, <StatusLabel status={c.status} />],
-        ...(isOpen(c.status) ? [['Priority', null, <span className="flex items-center gap-2"><span className={cx('size-2 rounded-full', isUrgent(c) ? 'bg-risk-high' : 'border border-faint')} />{isUrgent(c) ? 'Urgent' : 'Normal'}</span>] as [string, ReactNode, ReactNode]] : []),
+        ...(isOpen(c.status) ? [['Priority', null, <span className="flex items-center gap-2"><span className={cx('size-2 rounded-full', isUrgent(c) ? 'bg-risk-high' : 'bg-line-strong')} />{isUrgent(c) ? 'Urgent' : 'Normal'}</span>] as [string, ReactNode, ReactNode]] : []),
         ['Assigned to', null, <AssigneePicker who={who} disabled={!isOpen(c.status)} onChange={(w) => assign(c.id, w)} />],
         ['Flagged', <CalendarClock className={i} />, `Flagged ${flaggedAt(c)}`],
         ['Case ID', <Hash className={i} />, <span className="tnum">{c.id}</span>],

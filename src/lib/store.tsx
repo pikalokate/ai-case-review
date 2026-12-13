@@ -24,7 +24,14 @@ export function useRoute() {
   return route
 }
 
+// Which list a case was opened from: all cases, or only "Assigned to me". The case page's previous / next buttons stay inside it.
+let caseScope: 'all' | 'mine' = 'all'
+export const setCaseScope = (scope: 'all' | 'mine') => { caseScope = scope }
+export const getCaseScope = () => caseScope
+
 export const go = (to: string) => {
+  // Leaving the case pages for anything other than the queue (search, notifications, AI page) goes back to all cases.
+  if (!to.startsWith('/case') && !to.startsWith('/queue')) caseScope = 'all'
   window.location.hash = to
 }
 
@@ -44,12 +51,13 @@ export type AiSettings = {
   reasonFrom: number
   secondReview: boolean
   autoClose: boolean
+  autoCloseBelow: number
   learnReviewed: boolean
   manualDeploy: boolean
 }
 export const DEFAULT_SETTINGS: AiSettings = {
   mode: 'medium', suggestion: true, summary: true, rating: true, drafts: true, reason: true, reasonFrom: 60, secondReview: true,
-  autoClose: false, learnReviewed: true, manualDeploy: true,
+  autoClose: false, autoCloseBelow: 10, learnReviewed: true, manualDeploy: true,
 }
 
 type Store = {
@@ -58,7 +66,6 @@ type Store = {
   cases: Case[]
   decide: (id: string, d: Decision) => void
   restore: (snapshot: Case) => void
-  claim: (id: string) => void
   correct: (id: string, target: string, text: string, scope: 'case' | 'lesson') => void
   assign: (id: string, who: string | null) => void
   release: (id: string) => void
@@ -86,17 +93,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const item: HistoryItem = { time: 'Just now', who: ME.name, text: d.note }
         return { ...c, status: d.status, assignee: d.assignee ?? ME.name, history: [...c.history, item] }
       }),
-    )
-  }, [])
-
-  // Opening a pending case assigns it to you, so other reviewers see it's taken.
-  const claim = useCallback((id: string) => {
-    setList((all) =>
-      all.map((c) =>
-        c.id === id && c.status === 'pending' && !c.assignee
-          ? { ...c, status: 'in_review', assignee: ME.name, history: [...c.history, { time: 'Just now', who: ME.name, text: 'Picked up the case.' }] }
-          : c,
-      ),
     )
   }, [])
 
@@ -192,7 +188,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const hideToast = useCallback(() => setToast(null), [])
   const notice = useCallback((text: string, tone: Toast['tone'] = 'info') => setToast({ id: Date.now(), text, tone }), [])
 
-  return <Ctx.Provider value={{ settings, setSettings, cases: list, decide, restore, claim, correct, assign, release, rate, toast, showToast, hideToast, notice }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ settings, setSettings, cases: list, decide, restore, correct, assign, release, rate, toast, showToast, hideToast, notice }}>{children}</Ctx.Provider>
 }
 
 export const useStore = () => {
