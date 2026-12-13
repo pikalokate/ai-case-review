@@ -55,7 +55,7 @@ export function Queue({ route }: { route: Route }) {
   }
 
   return (
-    <div className="px-8 pt-7 pb-16 max-lg:px-4 max-lg:pt-5">
+    <div className="max-w-300 px-8 pt-7 pb-16 max-lg:max-w-none max-lg:px-4 max-lg:pt-5">
       <div className="flex items-end justify-between">
         <h1 className="text-24 font-medium">{mine ? 'Assigned to me' : 'Cases'}</h1>
         <span className="flex items-center gap-2 text-12 text-muted max-lg:hidden" title="Urgent first, then risk score, then time left to the target">
