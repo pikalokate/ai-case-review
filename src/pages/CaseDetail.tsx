@@ -198,7 +198,7 @@ function AiReasoning(props: CorrectProps) {
   return (
     <Block ai title={<span className="flex items-center gap-1"><AiSparkle />Why the AI flagged this<span className="ml-auto lg:hidden"><AiRating c={c} part="summary" /></span></span>} aside={<span className="flex items-center gap-3">{/* The reminder always shows; the correct hint is added while the case is open. */}
       <span>
-        AI can be wrong. Check the evidence.
+        AI can be wrong.
         {editable && <><span className="max-lg:hidden"> · Click to correct</span><span className="lg:hidden"> Tap a line to correct it.</span></>}
       </span><span className="max-lg:hidden"><AiRating c={c} part="summary" /></span></span>}>
       <p className="text-16 max-lg:text-14">
