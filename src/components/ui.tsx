@@ -11,7 +11,7 @@ export function Button({ variant = 'secondary', size = 'md', className, ...p }: 
     <button
       {...p}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-8 font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-25',
+        'inline-flex items-center justify-center gap-2 rounded-8 font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-faint focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-25',
         size === 'sm' ? 'h-7 px-3 text-12' : size === 'lg' ? 'h-10 px-4 text-14' : 'h-8 px-3 text-14',
         variant === 'primary' && 'bg-ink text-white hover:bg-black',
         variant === 'danger' && 'bg-risk-high text-white hover:bg-risk-high-hover',
