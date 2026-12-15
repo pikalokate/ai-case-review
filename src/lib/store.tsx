@@ -30,7 +30,7 @@ export const setCaseScope = (scope: 'all' | 'mine') => { caseScope = scope }
 export const getCaseScope = () => caseScope
 
 export const go = (to: string) => {
-  // Leaving the case pages for anything other than the queue (search, notifications, AI page) goes back to all cases.
+  // Leaving the case pages for anything other than the queue (notifications, AI page) goes back to all cases.
   if (!to.startsWith('/case') && !to.startsWith('/queue')) caseScope = 'all'
   window.location.hash = to
 }

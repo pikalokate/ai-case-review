@@ -46,12 +46,10 @@ export function Sidebar({ route, sheet, onClose }: { route: Route; sheet?: boole
     <aside className={cx('flex shrink-0 flex-col border-r border-line bg-sidebar px-3 py-3', sheet ? 'fixed inset-y-0 left-0 z-50 h-dvh w-72 animate-sheet-in shadow-md' : 'sticky top-0 h-screen w-58 max-lg:hidden')}>
       <div className="flex h-8 items-center justify-between px-1">
         <Logo />
-        {sheet ? (
+        {sheet && (
           <button onClick={onClose} className="flex size-7 items-center justify-center rounded-8 text-muted hover:bg-hover" aria-label="Close menu">
             <X className={i} />
           </button>
-        ) : (
-          <TopTools />
         )}
       </div>
 
@@ -98,7 +96,7 @@ export function Sidebar({ route, sheet, onClose }: { route: Route; sheet?: boole
   )
 }
 
-// Phones (below lg): a top bar with the user on the left (not part of the prototype), and search, notifications and the page menu on the right.
+// Phones (below lg): a top bar with the user on the left (not part of the prototype), and notifications and the page menu on the right.
 // The page menu is a full-screen list of every page under the bar, not a side sheet.
 export function MobileBar({ route }: { route: Route }) {
   const { cases, notice } = useStore()
@@ -124,7 +122,7 @@ export function MobileBar({ route }: { route: Route }) {
           <span className="truncate text-14 font-medium">{ME.name}</span>
           <ChevronDown className="size-4 text-muted" />
         </button>
-        <span className="mr-2 ml-auto"><TopTools big /></span>
+        <span className="mr-2 ml-auto"><TopTools /></span>
         <button onClick={() => setMenu(menu === 'pages' ? null : 'pages')} className="flex size-9 items-center justify-center rounded-8 text-ink-2" aria-label={menu === 'pages' ? 'Close menu' : 'Open menu'} aria-expanded={menu === 'pages'}>
           {menu === 'pages' ? <X className={i} /> : <Menu className={i} />}
         </button>
