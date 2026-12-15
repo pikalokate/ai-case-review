@@ -438,7 +438,7 @@ export function Deliverables() {
       <div className="mt-5 grid grid-cols-3 gap-5 max-lg:grid-cols-1 max-lg:gap-3">
         {FIGMA_PARTS.map((f) => (
           <figure key={f.file}>
-            {/* The prototype map fills its tile as a close-up of the top-left (desktop screens), like zooming in on the Figma canvas. */}
+            {/* Variables and the prototype map fill their tile as a close-up of the top-left, like zooming in on the Figma canvas. */}
             <div className={cx('flex aspect-[4/3] items-start justify-center overflow-hidden rounded-8 border border-line bg-subtle', !f.cover && 'p-4')}>
               <img src={media(f.file)} alt={f.alt} className={cx(f.cover ? 'size-full object-cover object-left-top' : 'max-h-full max-w-full rounded-4 object-contain')} loading="lazy" />
             </div>
@@ -452,7 +452,7 @@ export function Deliverables() {
 
 const FIGMA_PARTS: { file: string; name: string; alt: string; cover?: boolean }[] = [
   { file: 'figma-components.webp', name: 'Components with every state', alt: 'Part of the Components page in Figma: buttons, popovers, toasts, menus, stat tiles, case cards, labels, chips, tabs and avatars, each with its states.' },
-  { file: 'figma-variables.webp', name: 'Colour and typography variables', alt: 'The variables in Figma: colour steps with their values, and the typography sizes and text tokens like heading-32 that point to them.' },
+  { file: 'figma-variables.webp', cover: true, name: 'Colour and typography variables', alt: 'The variables in Figma: colour steps with their values, and the typography sizes and text tokens like heading-32 that point to them.' },
   { file: 'figma-prototype.webp', cover: true, name: 'Screens linked into a prototype', alt: 'The whole Screens page in Figma, desktop and phone, with the prototype links between the screens.' },
 ]
 
